@@ -80,6 +80,41 @@ const reviewSchema = z.object({
   reviewNotes: z.string().trim().max(2000).optional(),
 });
 
+const reviewSelect = {
+  id: true,
+  organizationId: true,
+  requestedRole: true,
+  applicantName: true,
+  requestedUsername: true,
+  applicantEmail: true,
+  applicantPhone: true,
+  organizationName: true,
+  organizationType: true,
+  country: true,
+  registrationNumber: true,
+  headquartersAddress: true,
+  contactName: true,
+  contactEmail: true,
+  contactPhone: true,
+  reason: true,
+  facilityName: true,
+  facilityType: true,
+  facilityId: true,
+  professionalCategory: true,
+  professionalRegistration: true,
+  institution: true,
+  researchPurpose: true,
+  requestedDataAccess: true,
+  communityName: true,
+  region: true,
+  zone: true,
+  woreda: true,
+  status: true,
+  reviewNotes: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 export async function POST(request: NextRequest) {
   try {
     const payload = applicationSchema.parse(await request.json());
@@ -204,6 +239,7 @@ export async function GET() {
   }
 
   const registrations = await prisma.organizationRegistration.findMany({
+    select: reviewSelect,
     orderBy: { createdAt: 'desc' },
   });
 
@@ -357,8 +393,10 @@ export async function PATCH(request: NextRequest) {
           reviewNotes: payload.reviewNotes || null,
           organizationId,
           facilityId,
-          ...(payload.status === 'rejected' ? { applicantPasswordHash: null, requestedUsername: null } : {}),
+          ...(payload.status === 'approved' || payload.status === 'rejected' ? { applicantPasswordHash: null } : {}),
+          ...(payload.status === 'rejected' ? { requestedUsername: null } : {}),
         },
+        select: reviewSelect,
       });
 
       if (createdOrganization && organizationId && payload.status !== 'approved') {

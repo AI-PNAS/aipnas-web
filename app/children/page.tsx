@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import Header from '@/app/components/Header';
 
 interface ChildRecord {
   id: string;
@@ -18,11 +19,20 @@ export default function ChildrenPage() {
   const [children, setChildren] = useState<ChildRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [canRegisterChild, setCanRegisterChild] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     const loadChildren = async () => {
       try {
+        const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
+        const sessionData = await sessionResponse.json();
+        if (!sessionResponse.ok || !sessionData.user) {
+          router.push('/login');
+          return;
+        }
+        setCanRegisterChild(['caregiver', 'health_professional', 'community_health_worker'].includes(sessionData.user.role));
+
         const response = await fetch('/api/children', { cache: 'no-store' });
         const data = await response.json();
         if (response.status === 401) {
@@ -61,6 +71,7 @@ export default function ChildrenPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
+      <Header currentPage="children" />
       <div className="mx-auto max-w-7xl px-6 py-10 md:px-10">
         <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -68,9 +79,9 @@ export default function ChildrenPage() {
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-teal-700">Children</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">Child records</h1>
             </div>
-            <Link href="/register" className="rounded-full bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-600">
-              Register child
-            </Link>
+            {canRegisterChild && <Link href="/register" className="rounded-full bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-600">
+              Screen a child
+            </Link>}
           </div>
 
           <div className="mt-6">
