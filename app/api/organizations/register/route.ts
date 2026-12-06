@@ -16,46 +16,64 @@ const registrationSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const payload = registrationSchema.parse(await request.json());
-    const registration = await prisma.organizationRegistration.create({
-      data: {
-        organizationName: payload.organizationName,
-        organizationType: payload.organizationType,
-        country: payload.country,
-        registrationNumber: payload.registrationNumber || null,
-        headquartersAddress: payload.headquartersAddress,
-        contactName: payload.contactName,
-        contactEmail: payload.contactEmail.toLowerCase(),
-        contactPhone: payload.contactPhone || null,
-        reason: payload.reason,
-        status: 'pending',
-      },
-    });
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: 'Request body must be valid JSON.' },
+      { status: 400 },
+    );
+  }
 
-    await prisma.auditLog.create({
-      data: {
-        action: 'organization_registration_submitted',
-        targetType: 'OrganizationRegistration',
-        targetId: registration.id,
-        ipAddress: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
-        userAgent: request.headers.get('user-agent')?.slice(0, 500) || null,
-        details: 'Organization registration submitted for verification.',
-      },
+  try {
+    const payload = registrationSchema.parse(body);
+    const registration = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.organizationRegistration.create({
+        data: {
+          organizationName: payload.organizationName,
+          organizationType: payload.organizationType,
+          country: payload.country,
+          registrationNumber: payload.registrationNumber || null,
+          headquartersAddress: payload.headquartersAddress,
+          contactName: payload.contactName,
+          contactEmail: payload.contactEmail.toLowerCase(),
+          contactPhone: payload.contactPhone || null,
+          reason: payload.reason,
+          status: 'pending',
+        },
+        select: { id: true, status: true },
+      });
+
+      await transaction.auditLog.create({
+        data: {
+          action: 'organization_registration_submitted',
+          targetType: 'OrganizationRegistration',
+          targetId: created.id,
+          ipAddress: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+          userAgent: request.headers.get('user-agent')?.slice(0, 500) || null,
+          details: 'Organization registration submitted for verification.',
+        },
+      });
+
+      return created;
     });
 
     return NextResponse.json({
       success: true,
       message: 'Organization registration submitted for verification.',
       registrationId: registration.id,
-      status: 'pending',
+      status: registration.status,
     }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({
         success: false,
-        message: 'Validation error',
-        errors: error.errors,
+        message: 'Please correct the organization registration fields.',
+        errors: error.errors.map((issue) => ({
+          field: issue.path[0] || 'form',
+          message: issue.message,
+        })),
       }, { status: 400 });
     }
 

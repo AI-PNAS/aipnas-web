@@ -5,17 +5,10 @@ import { ChildData } from './types';
 import { analyzeChildNutrition } from './nutrition/analyzer';
 import type { SessionUser } from './session';
 
-const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build';
 const DATABASE_URL_CONFIGURED = Boolean(process.env.DATABASE_URL);
 
 export function isDatabaseConfigured(): boolean {
   return DATABASE_URL_CONFIGURED;
-}
-
-if (!process.env.DATABASE_URL) {
-  if (process.env.NODE_ENV === 'production' && !isNextBuild) {
-    process.env.DATABASE_URL = 'postgresql://aipnas:not-configured@127.0.0.1:5432/aipnas';
-  }
 }
 
 // Singleton pattern for Prisma Client
@@ -26,7 +19,7 @@ const globalForPrisma = globalThis as typeof globalThis & {
 export const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['query'] : [],
+    log: ['error'],
   });
 
 globalForPrisma.prisma = prisma;

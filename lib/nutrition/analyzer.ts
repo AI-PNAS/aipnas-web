@@ -23,33 +23,6 @@ function getTrafficLight(value: number): TrafficLight {
   return 'Green';
 }
 
-function buildZScore(
-  observed: number,
-  expected: number,
-  metricName: string,
-) {
-  const standardDeviation: number = metricName.includes('Height')
-    ? 1.1
-    : metricName.includes('BMI')
-      ? 1.0
-      : metricName === 'MUAC'
-        ? 0.9
-        : 1.2;
-  const normalizedScore = standardDeviation === 0 ? 0 : (observed - expected) / standardDeviation;
-  const label = getTrafficLight(normalizedScore);
-
-  return {
-    value: parseFloat(normalizedScore.toFixed(2)),
-    label,
-    interpretation:
-      label === 'Red'
-        ? `${metricName} is critically outside the expected range`
-        : label === 'Yellow'
-          ? `${metricName} is moderately outside the expected range`
-          : `${metricName} is within the expected range`,
-  };
-}
-
 /**
  * MUAC (Mid-Upper Arm Circumference) Classification
  * Based on WHO standards for children 6-59 months
@@ -130,25 +103,23 @@ export function determineNutritionStatus(
     const moderateWasting = weightForHeightZ !== null && weightForHeightZ >= -3 && weightForHeightZ < -2;
     if (muac < 11.5 || severeWasting) return 'SAM';
     if (muac < 12.5 || moderateWasting) return 'MAM';
-    if (weightForHeightZ !== null) {
-      if (weightForHeightZ >= -2 && muac >= 12.5) return 'Normal';
-    }
+    if (weightForHeightZ === null) return 'Incomplete';
+    if (weightForHeightZ >= -2 && muac >= 12.5) return 'Normal';
+    return 'Incomplete';
   }
 
   // Use age-adjusted BMI when the WHO reference provides it.
-  if (bmiForAgeZ !== null) {
-    if (ageMonths >= 60 && ageMonths <= 228) {
-      if (bmiForAgeZ < -3) return 'Underweight';
-      if (bmiForAgeZ < -2) return 'Underweight';
-      if (bmiForAgeZ > 2) return 'Obesity';
-      if (bmiForAgeZ > 1) return 'Overweight';
-      return 'Normal';
-    }
+  if (bmiForAgeZ === null) return 'Incomplete';
+  if (ageMonths >= 60 && ageMonths <= 228) {
     if (bmiForAgeZ < -2) return 'Underweight';
-    if (bmiForAgeZ > 3) return 'Obesity';
-    if (bmiForAgeZ > 2) return 'Overweight';
+    if (bmiForAgeZ > 2) return 'Obesity';
+    if (bmiForAgeZ > 1) return 'Overweight';
+    return 'Normal';
   }
 
+  if (bmiForAgeZ < -2) return 'Underweight';
+  if (bmiForAgeZ > 3) return 'Obesity';
+  if (bmiForAgeZ > 2) return 'Overweight';
   return 'Normal';
 }
 
@@ -165,6 +136,8 @@ export function determineRiskLevel(status: NutritionStatus): RiskLevel {
       return 'Medium';
     case 'Obesity':
       return 'Medium';
+    case 'Incomplete':
+      return 'Incomplete';
     default:
       return 'Low';
   }
@@ -212,9 +185,7 @@ export async function generateClassificationDetails(child: ChildData, bmi: numbe
   const heightForAge = score(heightForAgeResult, 'Length/height-for-age');
   const weightForHeight = score(weightForHeightResult, 'Weight-for-length/height');
   const bmiForAge = score(bmiForAgeResult, 'BMI-for-age');
-  const muacScore = child.age >= 6 && child.age < 60
-    ? buildZScore(child.muac, 12.5, 'MUAC')
-    : unavailable('MUAC classification is intended for children aged 6-59 months');
+  const muacScore = unavailable('A WHO MUAC z-score is not calculated; use the age-specific MUAC screening threshold instead');
   const bmiStatus = bmiForAge.value === null ? 'Unavailable' : bmiForAge.value < -2 ? 'Low BMI-for-age' : bmiForAge.value > 2 ? 'High BMI-for-age' : 'Normal BMI-for-age';
 
   const stunting = heightForAge.value !== null && heightForAge.value <= -2;
@@ -363,6 +334,15 @@ export function generateMedicalRecommendation(
       };
       break;
 
+    case 'Incomplete':
+      recommendation = {
+        nutrition: 'Required measurements or reference data are unavailable. Do not interpret this assessment as a normal result.' + followUpNote,
+        followUp: 'Complete or repeat the assessment using verified measurements and review the result with a trained health professional',
+        referral: 'Qualified health professional review; seek urgent care if a danger sign is present',
+        priority: 'medium',
+      };
+      break;
+
     default: // Normal
       recommendation = {
         nutrition: 'Maintain current diet with adequate micronutrients' + followUpNote,
@@ -382,7 +362,7 @@ export function generateMedicalRecommendation(
 export async function analyzeChildNutrition(child: ChildData): Promise<NutritionAnalysisResult> {
   const bmi = calculateBMI(child.weight, child.height);
   const classificationDetails = await generateClassificationDetails(child, bmi);
-  const nutritionStatus = determineNutritionStatus(
+  let nutritionStatus = determineNutritionStatus(
     child.muac,
     bmi,
     classificationDetails.zScores.bmiForAge.value,
@@ -395,6 +375,9 @@ export async function analyzeChildNutrition(child: ChildData): Promise<Nutrition
     classificationDetails.zScores.weightForAge.label === 'Unavailable' ||
     classificationDetails.zScores.heightForAge.label === 'Unavailable' ||
     classificationDetails.zScores.weightForHeight.label === 'Unavailable';
+  if (incompleteAssessment && nutritionStatus === 'Normal') {
+    nutritionStatus = 'Incomplete';
+  }
   let riskLevel: RiskLevel = incompleteAssessment ? 'Incomplete' : determineRiskLevel(nutritionStatus);
   const severeFinding =
     Boolean(child.edema) ||

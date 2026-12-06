@@ -34,7 +34,12 @@ export default function OrganizationRegistrationPage() {
     setSuccess(null);
 
     try {
-      const result = await apiRequest<{ success: boolean; message?: string; registrationId?: string }>(
+      const result = await apiRequest<{
+        success: boolean;
+        message?: string;
+        registrationId?: string;
+        errors?: Array<{ field?: string | number; message?: string }>;
+      }>(
         '/api/organizations/register',
         {
           method: 'POST',
@@ -43,7 +48,13 @@ export default function OrganizationRegistrationPage() {
       );
 
       if (!result.ok) {
-        throw new Error(result.message || 'Could not submit the registration.');
+        const validationMessages = result.data?.errors
+          ?.map((entry) => entry.message
+            ? `${entry.field && entry.field !== 'form' ? `${String(entry.field)}: ` : ''}${entry.message}`
+            : undefined)
+          .filter((message): message is string => Boolean(message))
+          .join(' ');
+        throw new Error(validationMessages || result.message || 'Could not submit the registration.');
       }
 
       setSuccess(result.message || 'Organization registration submitted.');

@@ -21,6 +21,8 @@ function getRiskColor(riskLevel: string): string {
 
 function getStatusColor(status: string): string {
   switch (status) {
+    case 'Incomplete':
+      return 'text-slate-700 font-semibold';
     case 'SAM':
       return 'text-red-700 font-bold';
     case 'MAM':
@@ -129,8 +131,8 @@ export default function AnalysisResult({ result }: AnalysisResultProps) {
 
         <div>
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-slate-900">WHO Traffic-Lights</h3>
-            <p className="text-sm text-slate-500">Estimated z-score style classification</p>
+            <h3 className="text-lg font-semibold text-slate-900">WHO reference z-scores</h3>
+            <p className="text-sm text-slate-500">MUAC is shown as a screening threshold, not a z-score.</p>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             {scoreCards.map(({ label, score }) => (

@@ -13,8 +13,10 @@ type LoginRole =
   | 'community_health_worker'
   | 'facility_admin'
   | 'organization_admin'
+  | 'super_admin'
   | 'ngo_officer'
-  | 'researcher';
+  | 'researcher'
+  | 'platform_auditor';
 type AuthView = 'login' | 'register' | 'change-password';
 interface OrganizationOption {
   publicId: string;
@@ -32,8 +34,10 @@ const staffRoles: Array<{ value: LoginRole; label: string }> = [
   { value: 'community_health_worker', label: 'Community Health Worker' },
   { value: 'facility_admin', label: 'Facility Administrator' },
   { value: 'organization_admin', label: 'Organization Administrator' },
+  { value: 'super_admin', label: 'Super Admin' },
   { value: 'ngo_officer', label: 'NGO Officer' },
   { value: 'researcher', label: 'Researcher' },
+  { value: 'platform_auditor', label: 'Platform Auditor' },
 ];
 
 const roleExperiences = [

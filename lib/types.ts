@@ -1,7 +1,7 @@
 // Core types for AI-PNAS application
 
 export type Sex = 'M' | 'F';
-export type NutritionStatus = 'SAM' | 'MAM' | 'Underweight' | 'Normal' | 'Overweight' | 'Obesity';
+export type NutritionStatus = 'SAM' | 'MAM' | 'Underweight' | 'Normal' | 'Overweight' | 'Obesity' | 'Incomplete';
 export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Incomplete';
 export type TrafficLight = 'Red' | 'Yellow' | 'Green' | 'Unavailable';
 

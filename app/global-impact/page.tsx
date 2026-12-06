@@ -1,24 +1,26 @@
 import Header from '@/app/components/Header';
 import Link from 'next/link';
-import { prisma } from '@/lib/db';
+import { isDatabaseConfigured, prisma } from '@/lib/db';
 
 export const revalidate = 300;
 
 export default async function GlobalImpactPage() {
-  let registered = 0;
-  let assessed = 0;
-  let sam = 0;
-  let mam = 0;
+  let registered: number | null = null;
+  let assessed: number | null = null;
+  let sam: number | null = null;
+  let mam: number | null = null;
 
-  try {
-    [registered, assessed, sam, mam] = await Promise.all([
-      prisma.child.count(),
-      prisma.child.count({ where: { nutritionStatus: { not: null } } }),
-      prisma.child.count({ where: { nutritionStatus: 'SAM' } }),
-      prisma.child.count({ where: { nutritionStatus: 'MAM' } }),
-    ]);
-  } catch (error) {
-    console.warn('Aggregate global-impact counts unavailable:', error);
+  if (isDatabaseConfigured()) {
+    try {
+      [registered, assessed, sam, mam] = await Promise.all([
+        prisma.child.count(),
+        prisma.child.count({ where: { nutritionStatus: { not: null } } }),
+        prisma.child.count({ where: { nutritionStatus: 'SAM' } }),
+        prisma.child.count({ where: { nutritionStatus: 'MAM' } }),
+      ]);
+    } catch {
+      console.warn('Aggregate global-impact counts unavailable.');
+    }
   }
 
   const cards = [
@@ -41,7 +43,9 @@ export default async function GlobalImpactPage() {
           {cards.map((card) => (
             <div key={card.label} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <p className="text-sm text-slate-500">{card.label}</p>
-              <p className="mt-3 text-4xl font-black text-slate-950">{card.value}</p>
+              <p className="mt-3 text-4xl font-black text-slate-950">
+                {card.value === null ? 'Unavailable' : card.value.toLocaleString()}
+              </p>
             </div>
           ))}
         </div>

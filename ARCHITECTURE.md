@@ -169,37 +169,15 @@ App
 
 ## WHO Standards Implementation
 
-### MUAC Thresholds
-```typescript
-const MUAC_THRESHOLDS = {
-  SAM: 11.5,      // < 11.5 cm
-  MAM: 12.5,      // 11.5-12.5 cm
-  NORMAL: 12.5    // > 12.5 cm
-};
-```
+Weight-for-age, length/height-for-age, weight-for-length/height, and BMI-for-age
+z-scores use the WHO LMS references provided by `@pedi-growth/core`. An
+unsupported or unavailable reference is reported as unavailable; approximate
+expected values and standard-deviation estimates are not substituted.
 
-### BMI Thresholds
-```typescript
-const BMI_THRESHOLDS = {
-  UNDERWEIGHT: 18.5,
-  NORMAL_MIN: 18.5,
-  NORMAL_MAX: 25,
-  OVERWEIGHT: 30
-};
-```
-
-### Expected Values by Age
-```typescript
-// Approximate values for reference
-const EXPECTED_BY_AGE = {
-  "6m": { height: 65, weight: 7.3 },
-  "12m": { height: 75, weight: 9.6 },
-  "24m": { height: 87, weight: 12.9 },
-  "36m": { height: 95, weight: 14.6 },
-  "48m": { height: 103, weight: 16.3 },
-  "59m": { height: 110, weight: 18.2 }
-};
-```
+MUAC is classified using its age-specific screening thresholds for children
+6-59 months. This application does not calculate or display a MUAC z-score.
+When required reference data or oedema assessment is unavailable, the result
+must remain incomplete rather than presenting a normal classification.
 
 ## API Response Patterns
 

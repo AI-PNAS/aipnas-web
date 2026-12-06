@@ -15,8 +15,10 @@ const loginSchema = z.object({
     'community_health_worker',
     'facility_admin',
     'organization_admin',
+    'super_admin',
     'ngo_officer',
     'researcher',
+    'platform_auditor',
   ]).optional(),
   rememberMe: z.boolean().default(false),
 }).refine((payload) => payload.username || payload.email, {
