@@ -30,6 +30,33 @@ const childStories = [
   { src: '/public/images/aipnas-logo.png/b.png', alt: 'Community child nutrition monitoring' },
 ];
 
+const intelligentEntryPoints = [
+  {
+    title: 'Screening & Assessment',
+    description: 'Register, measure, classify and follow up.',
+    href: '/register',
+    initials: 'SA',
+  },
+  {
+    title: 'Children & Caregivers',
+    description: 'Profiles, growth history and records.',
+    href: '/children',
+    initials: 'CC',
+  },
+  {
+    title: 'Healthcare & Organizations',
+    description: 'Facility, community and organization workspaces.',
+    href: '/organizations/register',
+    initials: 'HO',
+  },
+  {
+    title: 'Intelligence & Research',
+    description: 'Risk insights, analytics and guideline knowledge.',
+    href: '/global-impact',
+    initials: 'IR',
+  },
+];
+
 function PublicDashboardPreview() {
   const features = [
     ['Growth trends', 'Track measurements over time'],
@@ -209,6 +236,40 @@ export default function DashboardPage() {
             </div>
           </div>
         </header>
+
+        <section aria-labelledby="workspace-entry-title">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-teal-700">Intelligent workspace</p>
+              <h2 id="workspace-entry-title" className="mt-2 text-2xl font-semibold text-slate-950">Choose your next action</h2>
+            </div>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {intelligentEntryPoints
+              .filter((entry) => {
+                if (entry.title === 'Intelligence & Research') {
+                  return ['organization_admin', 'super_admin', 'researcher', 'platform_auditor'].includes(user.role);
+                }
+                if (entry.title === 'Healthcare & Organizations') {
+                  return user.role !== 'caregiver';
+                }
+                return true;
+              })
+              .map((entry) => (
+                <Link
+                  key={entry.title}
+                  href={entry.href}
+                  className="group flex min-h-44 flex-col items-center justify-center rounded-full border border-slate-200 bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:border-teal-300 hover:shadow-xl"
+                >
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-teal-100 text-sm font-black text-teal-800 transition group-hover:bg-teal-700 group-hover:text-white">
+                    {entry.initials}
+                  </span>
+                  <span className="mt-4 text-base font-black text-slate-950">{entry.title}</span>
+                  <span className="mt-2 max-w-44 text-xs leading-5 text-slate-500">{entry.description}</span>
+                </Link>
+              ))}
+          </div>
+        </section>
 
         <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {summaryCards.map((card) => (

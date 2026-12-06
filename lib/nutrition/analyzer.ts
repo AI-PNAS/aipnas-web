@@ -291,6 +291,17 @@ export function generateMedicalRecommendation(
 ): MedicalRecommendation {
   let recommendation: MedicalRecommendation;
   const additionalFindings = [...physicalSignAlerts, ...vitalSignAlerts];
+  const dangerSignDetected = additionalFindings.some((finding) =>
+    /Unable to drink or breastfeed: Yes|Vomiting everything: Yes|Convulsions: Yes|Lethargic or unconscious: Yes|Severe clinical illness: Yes/i.test(finding),
+  );
+  if (dangerSignDetected) {
+    return {
+      nutrition: 'Do not delay care for anthropometric interpretation. Stabilize the child and seek trained clinical assessment immediately.',
+      followUp: 'Urgent reassessment and close clinical monitoring',
+      referral: 'Immediate referral for emergency or inpatient stabilization according to the applicable Ethiopian or WHO guideline.',
+      priority: 'urgent',
+    };
+  }
   const followUpNote =
     additionalFindings.length > 0
       ? ` Additional findings: ${additionalFindings.slice(0, 3).join('; ')}.`
@@ -300,10 +311,10 @@ export function generateMedicalRecommendation(
     case 'SAM':
       recommendation = {
         nutrition:
-          'URGENT: Therapeutic feeding required. Start with therapeutic milk (F-100) with continuous care and monitoring' +
+          'Urgent professional review is required to assess appetite, oedema and medical complications before selecting inpatient or outpatient care' +
           followUpNote,
-        followUp: 'Daily monitoring for the first week, then twice weekly',
-        referral: 'Immediate hospitalization or intensive outpatient care (OTP)',
+        followUp: 'Follow the nationally applicable stabilization or outpatient monitoring schedule',
+        referral: 'Immediate health-facility assessment; admission pathway depends on clinical complications and appetite',
         priority: 'urgent',
       };
       break;

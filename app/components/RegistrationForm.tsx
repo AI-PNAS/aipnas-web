@@ -350,7 +350,21 @@ export default function RegistrationForm({ onSubmit, isLoading }: RegistrationFo
         </section>
 
         <section>
-          <h3 className="text-lg font-semibold text-slate-900">2. Measurements / መለኪያዎች</h3>
+          <h3 className="text-lg font-semibold text-slate-900">2. Initial danger signs / የቀድሞ አደገኛ ምልክቶች</h3>
+          <p className="mt-1 text-sm font-semibold text-red-700">
+            Any present danger sign requires urgent trained-health-professional review and referral.
+          </p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {renderSelect('unableToDrink', 'Unable to drink or breastfeed', yesNoOptions)}
+            {renderSelect('vomitingEverything', 'Vomiting everything', yesNoOptions)}
+            {renderSelect('convulsions', 'Convulsions', yesNoOptions)}
+            {renderSelect('lethargicOrUnconscious', 'Lethargic or unconscious', yesNoOptions)}
+            {renderSelect('severeClinicalIllness', 'Severe clinical illness', yesNoOptions)}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="text-lg font-semibold text-slate-900">3. Measurements / መለኪያዎች</h3>
           <p className="mt-1 text-sm text-slate-500">Anthropometry is optional here. Missing data is reported clearly. / መለኪያዎች አማራጭ ናቸው። የጎደሉ መረጃዎች ግልጽ ይታያሉ።</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             {renderSelect('measurementMethod', 'Measurement method', [{ value: 'manual', label: 'Manual measurement' }, { value: 'ai', label: 'AI-assisted prototype' }])}
@@ -370,7 +384,7 @@ export default function RegistrationForm({ onSubmit, isLoading }: RegistrationFo
         </section>
 
         <section>
-          <h3 className="text-lg font-semibold text-slate-900">3. Nutrition observations / የአመጋገብ ምልክቶች</h3>
+          <h3 className="text-lg font-semibold text-slate-900">4. Nutrition observations / የአመጋገብ ምልክቶች</h3>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {renderSelect('severeWasting', 'Visible severe wasting', yesNoOptions)}
             {renderSelect('visibleRibs', 'Visible ribs', yesNoOptions)}
