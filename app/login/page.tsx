@@ -21,6 +21,11 @@ interface OrganizationOption {
   name: string;
   facilities: Array<{ publicId: string; name: string; facilityType: string | null }>;
 }
+interface CountryOption {
+  name: string;
+  iso2: string;
+  iso3: string;
+}
 
 const staffRoles: Array<{ value: LoginRole; label: string }> = [
   { value: 'health_professional', label: 'Health Professional' },
@@ -36,7 +41,7 @@ const roleExperiences = [
   { role: 'organization_admin', initials: 'OA', title: 'Organization Admin', description: 'Organization management', access: 'Approval required' },
   { role: 'facility_admin', initials: 'FA', title: 'Facility Admin', description: 'Facility operations', access: 'Organization approval' },
   { role: 'health_professional', initials: 'HP', title: 'Health Professional', description: 'Clinical workspace', access: 'Facility approval' },
-  { role: 'caregiver', initials: 'CG', title: 'Caregiver', description: 'My children', access: 'Self sign-up' },
+  { role: 'caregiver', initials: 'CG', title: 'Caregiver', description: 'My children', access: 'Review required' },
   { role: 'ngo_officer', initials: 'NO', title: 'NGO Officer', description: 'Community programs', access: 'Organization approval' },
   { role: 'researcher', initials: 'RS', title: 'Researcher', description: 'Research analytics', access: 'Access approval' },
   { role: 'platform_auditor', initials: 'PA', title: 'Platform Auditor', description: 'Security oversight', access: 'Restricted provisioning' },
@@ -55,10 +60,12 @@ function LoginForm() {
   const [staffRole, setStaffRole] = useState<LoginRole>('health_professional');
   const [selectedExperience, setSelectedExperience] = useState<RegistrationRole>('caregiver');
   const [registrationStep, setRegistrationStep] = useState<'roles' | 'form' | 'submitted'>('roles');
-  const [registrationStatus, setRegistrationStatus] = useState<'active' | 'pending' | null>(null);
   const [approvedOrganizations, setApprovedOrganizations] = useState<OrganizationOption[]>([]);
   const [organizationOptionsLoaded, setOrganizationOptionsLoaded] = useState(false);
   const [organizationOptionsError, setOrganizationOptionsError] = useState<string | null>(null);
+  const [countries, setCountries] = useState<CountryOption[]>([]);
+  const [countryOptionsLoaded, setCountryOptionsLoaded] = useState(false);
+  const [countryOptionsError, setCountryOptionsError] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [language, setLanguage] = useState<'en' | 'am'>('en');
   const [portalsOpen, setPortalsOpen] = useState(false);
@@ -78,8 +85,8 @@ function LoginForm() {
     username: '',
     password: '',
     email: '',
-    country: 'Ethiopia',
-    preferredLanguage: 'en',
+    country: '',
+    preferredLanguage: '',
     phone: '',
     role: 'caregiver' as RegistrationRole,
     organizationName: '',
@@ -121,10 +128,35 @@ function LoginForm() {
     return () => { active = false; };
   }, [registrationStep, selectedExperience, view]);
 
+  useEffect(() => {
+    if (view !== 'register' || registrationStep !== 'form' || selectedExperience !== 'caregiver') return;
+    let active = true;
+    void apiRequest<{ success: boolean; countries?: CountryOption[] }>('/api/geography/countries')
+      .then((result) => {
+        if (!active) return;
+        if (!result.ok || !result.data?.success || !result.data.countries?.length) {
+          throw new Error(result.message || 'The country list is unavailable. Please try again later.');
+        }
+        setCountries(result.data.countries);
+      })
+      .catch((countryError: unknown) => {
+        if (active) {
+          setCountryOptionsError(countryError instanceof Error ? countryError.message : 'The country list is unavailable. Please try again later.');
+        }
+      })
+      .finally(() => {
+        if (active) setCountryOptionsLoaded(true);
+      });
+    return () => { active = false; };
+  }, [registrationStep, selectedExperience, view]);
+
   const isAmharic = language === 'am';
   const organizationOptionsLoading = registrationStep === 'form'
     && ['facility_admin', 'health_professional', 'community_health_worker'].includes(selectedExperience)
     && !organizationOptionsLoaded;
+  const countryOptionsLoading = registrationStep === 'form'
+    && selectedExperience === 'caregiver'
+    && !countryOptionsLoaded;
   const text = isAmharic
     ? {
         home: 'መነሻ',
@@ -187,7 +219,6 @@ function LoginForm() {
     setView('register');
     setSelectedExperience('caregiver');
     setRegistrationStep('roles');
-    setRegistrationStatus(null);
     setError(null);
     setSuccess(null);
     const params = new URLSearchParams(searchParams.toString());
@@ -199,11 +230,12 @@ function LoginForm() {
   const selectRegistrationRole = (role: RegistrationRole) => {
     setSelectedExperience(role);
     setRegistrationStep('form');
-    setRegistrationStatus(null);
     setError(null);
     setSuccess(null);
     setOrganizationOptionsLoaded(false);
     setOrganizationOptionsError(null);
+    setCountryOptionsLoaded(false);
+    setCountryOptionsError(null);
     setRegisterForm((current) => ({ ...current, role }));
     if (role === 'caregiver') {
       setPortal('caregiver');
@@ -220,7 +252,6 @@ function LoginForm() {
 
   const returnToRoleSelection = () => {
     setRegistrationStep('roles');
-    setRegistrationStatus(null);
     setError(null);
     setSuccess(null);
   };
@@ -281,9 +312,8 @@ function LoginForm() {
       const result = await apiRequest<{
         success: boolean;
         message?: string;
-        temporaryPassword?: string;
-        user?: { username: string };
-        errors?: Array<{ message?: string }>;
+        registration?: { id: string; status: string };
+        errors?: Array<{ field?: string | number; message?: string }>;
       }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
@@ -299,23 +329,21 @@ function LoginForm() {
 
       if (!result.ok) {
         const validationMessages = result.data?.errors
-          ?.map((entry) => entry.message)
+          ?.map((entry) => entry.message ? `${entry.field ? `${String(entry.field)}: ` : ''}${entry.message}` : undefined)
           .filter((message): message is string => Boolean(message))
           .join(' ');
         throw new Error(validationMessages || result.message || 'Unable to create account.');
       }
 
-      if (!result.data?.user?.username) {
-        throw new Error('The account was created, but the username was not returned. Contact support before signing in.');
+      if (result.data?.registration?.status !== 'pending') {
+        throw new Error('The registration status could not be confirmed. Please contact support before submitting again.');
       }
 
       setTemporaryCredentials(null);
       setRegisterForm((current) => ({ ...current, password: '' }));
-      setLoginForm({ username: result.data.user.username, password: '' });
       setPortal('caregiver');
       setRegistrationStep('submitted');
-      setSuccess(result.message || 'Caregiver account created. You can now sign in.');
-      setRegistrationStatus('active');
+      setSuccess(result.message || 'Registration submitted — Pending Review.');
     } catch (registerError) {
       setError(registerError instanceof Error ? registerError.message : 'Unable to create account.');
     } finally {
@@ -356,7 +384,6 @@ function LoginForm() {
         throw new Error(validationMessages || result.message || 'Unable to submit the role application.');
       }
 
-      setRegistrationStatus('pending');
       setRegistrationStep('submitted');
       setRegisterForm((current) => ({ ...current, password: '' }));
       setSuccess(result.message || 'Registration submitted and awaiting approval.');
@@ -583,19 +610,10 @@ function LoginForm() {
             ) : view === 'register' ? (
               registrationStep === 'submitted' ? (
                 <div className="space-y-4">
-                  <div className={`rounded-xl border p-4 text-sm leading-6 ${registrationStatus === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status">
-                    <p className="font-bold">{registrationStatus === 'active' ? 'Account active' : 'Application pending review'}</p>
-                    <p>{registrationStatus === 'active' ? 'Your caregiver account is ready. Sign in to continue.' : 'Your account remains inactive until an authorized reviewer approves this request.'}</p>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950" role="status">
+                    <p className="font-bold">Registration submitted — Pending Review</p>
+                    <p>Your account will be created and activated after an authorized reviewer approves this request.</p>
                   </div>
-                  {registrationStatus === 'active' && (
-                    <button
-                      type="button"
-                      onClick={() => { setView('login'); setSuccess(null); }}
-                      className="w-full rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-900"
-                    >
-                      Continue to Sign In
-                    </button>
-                  )}
                   <button type="button" onClick={returnToRoleSelection} className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50">
                     Back to Role Selection
                   </button>
@@ -605,6 +623,9 @@ function LoginForm() {
                   role={selectedExperience}
                   values={registerForm}
                   organizations={approvedOrganizations}
+                  countries={countries}
+                  countriesLoading={countryOptionsLoading}
+                  countriesError={countryOptionsError}
                   isLoading={isLoading}
                   optionsLoading={organizationOptionsLoading}
                   optionsError={organizationOptionsError}

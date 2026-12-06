@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/app/components/Header';
 import RegistrationForm from '@/app/components/RegistrationForm';
@@ -15,6 +15,30 @@ export default function RegisterPage() {
   const [result, setResult] = useState<NutritionAnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [hasAccess, setHasAccess] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetch('/api/auth/session', { cache: 'no-store' })
+      .then(async (response) => {
+        const session = await response.json();
+        if (!active) return;
+        if (!response.ok || !session.user) {
+          router.replace('/login');
+          return;
+        }
+        if (!['caregiver', 'health_professional', 'community_health_worker'].includes(session.user.role)) {
+          router.replace('/dashboard');
+          return;
+        }
+        setHasAccess(true);
+      })
+      .catch(() => {
+        if (active) router.replace('/login');
+      });
+
+    return () => { active = false; };
+  }, [router]);
 
   const handleSubmit = async (data: RegisterChildInput) => {
     setIsLoading(true);
@@ -34,7 +58,7 @@ export default function RegisterPage() {
 
       if (!result.ok) {
         if (result.status === 401) {
-          router.push('/login?mode=register');
+          router.replace('/login');
           return;
         }
         throw new Error(result.message);
@@ -53,8 +77,18 @@ export default function RegisterPage() {
   };
 
   const handleBackToDashboard = () => {
-    router.push('/');
+    router.push('/dashboard');
   };
+
+  if (!hasAccess) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-12 text-slate-700">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          Verifying access...
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">

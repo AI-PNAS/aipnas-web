@@ -23,24 +23,6 @@ interface ChildRecord {
   createdAt: string;
 }
 
-function PublicDashboardPreview() {
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 py-12 text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-teal-800">AI-PNAS · Detect Early. Save Lives.</p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Your child nutrition workspace</h1>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">
-          Sign in to view the dashboard, access authorized child records, and continue screening activities.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/login" className="rounded-lg bg-teal-800 px-5 py-3 text-sm font-bold text-white hover:bg-teal-900">Sign in</Link>
-          <Link href="/login?mode=register" className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100">Create account</Link>
-        </div>
-      </div>
-    </main>
-  );
-}
-
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -56,9 +38,21 @@ export default function DashboardPage() {
         const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
         const sessionData = await sessionResponse.json();
 
-        if (!sessionData.user) return;
+        if (!sessionResponse.ok || !sessionData.user) {
+          router.replace('/login');
+          return;
+        }
 
         setUser(sessionData.user);
+
+        const childAccessRoles = [
+          'caregiver',
+          'health_professional',
+          'community_health_worker',
+          'facility_admin',
+          'organization_admin',
+        ];
+        if (!childAccessRoles.includes(sessionData.user.role)) return;
 
         const childrenResponse = await fetch('/api/children', { cache: 'no-store' });
         const childrenData = await childrenResponse.json();
@@ -93,7 +87,13 @@ export default function DashboardPage() {
   }
 
   if (!user) {
-    return <PublicDashboardPreview />;
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-12 text-slate-700">
+        <div className="mx-auto max-w-6xl rounded-[2rem] border border-slate-200 bg-white p-8 text-center shadow-sm">
+          Redirecting to sign in...
+        </div>
+      </main>
+    );
   }
 
   const canViewChildren = [
@@ -171,8 +171,8 @@ export default function DashboardPage() {
               <h2 className="mt-1 text-lg font-bold text-slate-950">Ready to screen a child?</h2>
               <p className="mt-1 text-sm text-slate-600">Register a child profile and begin a nutrition screening.</p>
             </div>
-            <Link href="/register" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-teal-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-teal-900">
-              Screen a Child
+            <Link href="/children" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-teal-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-teal-900">
+              SCREEN A CHILD
             </Link>
           </section>
         )}

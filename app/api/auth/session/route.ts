@@ -1,23 +1,15 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getSessionCookieName, isSessionConfigured, verifySessionPayload } from '@/lib/session';
+import { getSessionUser } from '@/lib/session';
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(getSessionCookieName())?.value;
-
-  if (!sessionToken) {
-    return NextResponse.json({
-      success: true,
-      user: null,
-      ...(isSessionConfigured() ? {} : { configuration: 'SESSION_SECRET is not configured.' }),
-    }, { status: 200 });
+  try {
+    const user = await getSessionUser();
+    return NextResponse.json({ success: true, user }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    console.error('Session verification failed:', error);
+    return NextResponse.json(
+      { success: false, user: null, message: 'Session verification is temporarily unavailable.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
-
-  const user = verifySessionPayload(sessionToken);
-
-  return NextResponse.json({
-    success: true,
-    user,
-  });
 }

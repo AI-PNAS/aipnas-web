@@ -1,5 +1,4 @@
 import Header from '@/app/components/Header';
-import Link from 'next/link';
 
 export default function FamilyNutritionGuidePage() {
   return (
@@ -11,7 +10,6 @@ export default function FamilyNutritionGuidePage() {
         <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-600">
           Use regular, varied meals and age-appropriate feeding practices. Seek guidance from a qualified health worker for a child with poor growth, feeding difficulty, or visible nutritional danger signs.
         </p>
-        <Link href="/register" className="mt-8 inline-flex rounded-full bg-blue-700 px-6 py-3 font-bold text-white">Start Nutrition Screening</Link>
       </section>
     </main>
   );

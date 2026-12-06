@@ -1,31 +1,25 @@
-import Link from 'next/link';
 import Header from '@/app/components/Header';
 
 const services = [
   {
-    title: 'Child registration',
-    description: 'Register child profiles, demographics, and health context in a structured workflow.',
-    href: '/register',
+    title: 'Care coordination',
+    description: 'Support authorized care teams in coordinating child nutrition services.',
   },
   {
-    title: 'Nutrition assessment',
-    description: 'Analyze anthropometric measurements with the real nutrition engine and WHO-informed logic.',
-    href: '/register',
+    title: 'Community programs',
+    description: 'Help approved organizations support families and local health initiatives.',
   },
   {
-    title: 'Growth monitoring',
-    description: 'Track ongoing trends across children and historical assessments using real stored records.',
-    href: '/dashboard',
+    title: 'Health education',
+    description: 'Share practical information that supports healthy child nutrition and growth.',
   },
   {
-    title: 'AI-assisted review',
-    description: 'Use measurement assistance with confidence checks and professional verification steps.',
-    href: '/dashboard',
+    title: 'Digital collaboration',
+    description: 'Connect caregivers, community partners, and health professionals around care.',
   },
   {
-    title: 'Professional verification',
-    description: 'Allow trained reviewers to confirm estimates, document findings, and follow up appropriately.',
-    href: '/dashboard',
+    title: 'Responsible technology',
+    description: 'Use digital tools to assist people-centered services and informed decisions.',
   },
 ];
 
@@ -38,10 +32,10 @@ export default function ServicesPage() {
         <section className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.28em] text-teal-700">Services</p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-900 md:text-5xl">
-            Functional pediatric nutrition services.
+            Support for child health and nutrition.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-            Every service below connects to the application’s actual workflow, data, or review process.
+            AI-PNAS works with approved organizations and care teams to support families and communities.
           </p>
         </section>
 
@@ -53,9 +47,6 @@ export default function ServicesPage() {
               </div>
               <h2 className="text-2xl font-semibold text-slate-900">{service.title}</h2>
               <p className="mt-3 text-base leading-7 text-slate-600">{service.description}</p>
-              <Link href={service.href} className="mt-6 inline-flex rounded-full border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200">
-                Open flow
-              </Link>
             </div>
           ))}
         </div>

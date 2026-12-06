@@ -61,6 +61,8 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
   const [isLauncherOpen, setIsLauncherOpen] = useState(false);
   const [signedInUser, setSignedInUser] = useState<LauncherUser | null>(null);
   const launcherRef = useRef<HTMLDivElement>(null);
+  const desktopMoreRef = useRef<HTMLDivElement>(null);
+  const mobileMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -107,6 +109,21 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
   }, []);
 
   useEffect(() => {
+    if (!isMoreOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node
+        && !desktopMoreRef.current?.contains(event.target)
+        && !mobileMoreRef.current?.contains(event.target)
+      ) {
+        setIsMoreOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [isMoreOpen]);
+
+  useEffect(() => {
     if (!isLauncherOpen) return;
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (event.target instanceof Node && !launcherRef.current?.contains(event.target)) {
@@ -121,22 +138,20 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
     { href: '/', label: language === 'en' ? 'Home' : 'መነሻ' },
     { href: '/about', label: language === 'en' ? 'About' : 'ስለ እኛ' },
     { href: '/services', label: language === 'en' ? 'Services' : 'አገልግሎቶች' },
-    { href: '/family-nutrition-guide', label: language === 'en' ? 'Family Nutrition Guide' : 'የቤተሰብ አመጋገብ መመሪያ' },
-    { href: '/healthy-feeding-recipes', label: language === 'en' ? 'Healthy Feeding & Recipes' : 'ጤናማ መመገብና የምግብ አሰራር' },
-    { href: '/child-growth-development', label: language === 'en' ? 'Child Growth & Development' : 'የልጅ እድገትና ዕድገት' },
-    { href: '/malnutrition-awareness', label: language === 'en' ? 'Malnutrition Awareness' : 'የችግኝ በሽታ ግንዛቤ' },
+    { href: '/contact', label: language === 'en' ? 'Contact' : 'አድራሻ' },
+  ];
+  const moreLinks = [
     { href: '/resources', label: language === 'en' ? 'Health Resources' : 'የጤና ግብዓቶች' },
-    { href: '/donate', label: language === 'en' ? 'Donate for Child Screening' : 'ለልጆች ግምገማ ይድጎሙ' },
-    { href: '/our-team', label: language === 'en' ? 'Our Team' : 'ቡድን' },
+    { href: '/family-nutrition-guide', label: language === 'en' ? 'Family Nutrition Guide' : 'የቤተሰብ አመጋገብ መመሪያ' },
+    { href: '/child-growth-development', label: language === 'en' ? 'Child Growth & Development' : 'የልጅ እድገትና ዕድገት' },
+    { href: '/malnutrition-awareness', label: language === 'en' ? 'Nutrition Awareness' : 'የአመጋገብ ግንዛቤ' },
+    { href: '/our-team', label: language === 'en' ? 'Our Team' : 'ቡድናችን' },
     { href: '/partners', label: language === 'en' ? 'Partners' : 'አጋሮች' },
-    { href: '/organizations/register', label: language === 'en' ? 'Register Organization' : 'ድርጅት ይመዝገቡ' },
   ];
 
   const pageLinkStyles = (page: string) =>
     `border-b-2 pb-1 transition ${currentPage === page ? 'border-blue-700 text-slate-950' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-950'}`;
 
-  const primaryLinks = navLinks.slice(0, 3);
-  const moreLinks = navLinks.slice(3);
   const currentPageLabel: Record<string, string> = {
     dashboard: language === 'en' ? 'Dashboard' : 'ዳሽቦርድ',
     children: language === 'en' ? 'Children' : 'ልጆች',
@@ -210,8 +225,8 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
           <span className="hidden text-sm font-semibold text-slate-600 md:inline">{currentPageLabel[currentPage]}</span>
         )}
 
-        <nav className="hidden items-center gap-4 text-sm font-semibold lg:flex xl:gap-5" aria-label="Primary navigation">
-          {primaryLinks.map((item) => (
+        {!signedInUser && <nav className="hidden items-center gap-4 text-sm font-semibold lg:flex xl:gap-5" aria-label="Primary navigation">
+          {navLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -221,31 +236,27 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
               {item.label}
             </Link>
           ))}
-          <div className="relative">
+          <div className="relative" ref={desktopMoreRef}>
             <button
               type="button"
-              onClick={() => setIsMoreOpen((value) => !value)}
-              className="border-b-2 border-transparent pb-1 text-slate-600 transition hover:border-slate-300 hover:text-slate-950"
+              onClick={() => setIsMoreOpen((open) => !open)}
+              className="inline-flex items-center gap-1 border-b-2 border-transparent pb-1 text-slate-600 transition hover:border-slate-300 hover:text-slate-950"
+              aria-haspopup="menu"
               aria-expanded={isMoreOpen}
             >
-              {language === 'en' ? 'More ▾' : 'ተጨማሪ ▾'}
+              {language === 'en' ? 'More' : 'ተጨማሪ'} <span aria-hidden="true">⌄</span>
             </button>
             {isMoreOpen && (
-              <div className="absolute right-0 top-9 z-50 w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+              <div role="menu" className="absolute right-0 top-9 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                 {moreLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsMoreOpen(false)}
-                    className="block rounded-xl px-3 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-950"
-                  >
+                  <Link key={item.href} href={item.href} role="menuitem" onClick={() => setIsMoreOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 hover:text-slate-950">
                     {item.label}
                   </Link>
                 ))}
               </div>
             )}
           </div>
-        </nav>
+        </nav>}
 
         <div className="hidden items-center gap-3 lg:flex">
           <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1">
@@ -312,11 +323,27 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
       {isOpen && (
         <div id="mobile-navigation" className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-3">
-            {navLinks.map((item) => (
+            {!signedInUser && navLinks.map((item) => (
               <Link key={item.href} href={item.href} onClick={() => setIsOpen(false)} className="text-sm font-medium text-slate-700">
                 {item.label}
               </Link>
             ))}
+            {!signedInUser && (
+              <div ref={mobileMoreRef}>
+                <button type="button" onClick={() => setIsMoreOpen((open) => !open)} aria-expanded={isMoreOpen} className="flex w-full items-center justify-between text-left text-sm font-medium text-slate-700">
+                  {language === 'en' ? 'More' : 'ተጨማሪ'} <span aria-hidden="true">{isMoreOpen ? '⌃' : '⌄'}</span>
+                </button>
+                {isMoreOpen && (
+                  <div className="mt-2 grid gap-2 border-l-2 border-teal-100 pl-3">
+                    {moreLinks.map((item) => (
+                      <Link key={item.href} href={item.href} onClick={() => { setIsOpen(false); setIsMoreOpen(false); }} className="text-sm text-slate-600 hover:text-teal-800">
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="mt-2 flex gap-2">
               {signedInUser ? (
                 <Link href="/dashboard" onClick={() => setIsOpen(false)} className="flex-1 rounded-full bg-teal-800 px-4 py-2 text-center text-sm font-semibold text-white">

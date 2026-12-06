@@ -72,7 +72,7 @@ export default function ContactPage() {
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-6">
             <h2 className="font-bold">Clinical safety</h2>
-            <p className="mt-3 leading-7 text-slate-600">AI-PNAS supports screening and professional review. It does not replace emergency care or qualified clinical diagnosis.</p>
+            <p className="mt-3 leading-7 text-slate-600">AI-PNAS supports people-centered child health programs. It does not replace emergency care or qualified clinical judgment.</p>
           </div>
         </div>
         <section className="mt-10">

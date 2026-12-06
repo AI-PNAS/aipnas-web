@@ -49,10 +49,18 @@ interface OrganizationOption {
   facilities: Array<{ publicId: string; name: string; facilityType: string | null }>;
 }
 
+interface CountryOption {
+  name: string;
+  iso2: string;
+}
+
 interface RoleRegistrationFormProps {
   role: RegistrationRole;
   values: RegistrationFormValues;
   organizations: OrganizationOption[];
+  countries: CountryOption[];
+  countriesLoading: boolean;
+  countriesError: string | null;
   isLoading: boolean;
   optionsLoading: boolean;
   optionsError: string | null;
@@ -81,7 +89,7 @@ const roleDetails: Record<RegistrationRole, { title: string; description: string
   },
   caregiver: {
     title: 'Caregiver',
-    description: 'Create a caregiver account to access your children’s nutrition information.',
+    description: 'Submit a caregiver account request. Access is enabled after an authorized reviewer approves it.',
   },
   ngo_officer: {
     title: 'NGO Officer',
@@ -107,6 +115,9 @@ export default function RoleRegistrationForm({
   role,
   values,
   organizations,
+  countries,
+  countriesLoading,
+  countriesError,
   isLoading,
   optionsLoading,
   optionsError,
@@ -128,7 +139,7 @@ export default function RoleRegistrationForm({
   const input = (
     field: keyof RegistrationFormValues,
     label: string,
-    options: { required?: boolean; type?: string; minLength?: number; maxLength?: number; autoComplete?: string } = {},
+    options: { required?: boolean; type?: string; minLength?: number; maxLength?: number; autoComplete?: string; pattern?: string; title?: string } = {},
   ) => (
     <label key={field} className="block text-xs font-bold text-slate-700">
       {label}{options.required && <span className="text-red-600"> *</span>}
@@ -138,6 +149,8 @@ export default function RoleRegistrationForm({
         minLength={options.minLength}
         maxLength={options.maxLength}
         autoComplete={options.autoComplete}
+        pattern={options.pattern}
+        title={options.title}
         value={values[field]}
         onChange={(event) => onChange(field, event.target.value)}
         className={`${inputBase} ${inputClassName}`}
@@ -150,11 +163,13 @@ export default function RoleRegistrationForm({
     label: string,
     options: Array<{ value: string; label: string }>,
     required = false,
+    disabled = false,
   ) => (
     <label key={field} className="block text-xs font-bold text-slate-700">
       {label}{required && <span className="text-red-600"> *</span>}
       <select
         required={required}
+        disabled={disabled}
         value={values[field]}
         onChange={(event) => onChange(field, event.target.value)}
         className={`${inputBase} ${inputClassName}`}
@@ -197,7 +212,14 @@ export default function RoleRegistrationForm({
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {input('fullName', 'Full name', { required: true, minLength: 2, maxLength: 120, autoComplete: 'name' })}
-            {input('username', 'Username', { required: true, minLength: 3, maxLength: 30, autoComplete: 'username' })}
+            {input('username', 'Username', {
+              required: true,
+              minLength: 3,
+              maxLength: 30,
+              autoComplete: 'username',
+              pattern: '[A-Za-z0-9._-]+',
+              title: 'Use only letters, numbers, periods, underscores, and hyphens.',
+            })}
             {input('password', 'Password (12+ characters)', { required: true, minLength: 12, maxLength: 128, type: 'password', autoComplete: 'new-password' })}
             {input('email', 'Email (optional)', { type: 'email', maxLength: 254, autoComplete: 'email' })}
             {input('phone', 'Phone (optional)', { type: 'tel', maxLength: 40, autoComplete: 'tel' })}
@@ -255,11 +277,19 @@ export default function RoleRegistrationForm({
 
           {role === 'caregiver' && (
             <div className="grid gap-3 sm:grid-cols-2">
-              {input('country', 'Country', { required: true, maxLength: 100 })}
+              {select(
+                'country',
+                'Country',
+                countries.map((country) => ({ value: country.name, label: country.name })),
+                true,
+                countriesLoading || countries.length === 0,
+              )}
               {select('preferredLanguage', 'Preferred language', [
                 { value: 'en', label: 'English' },
                 { value: 'am', label: 'Amharic (አማርኛ)' },
               ], true)}
+              {countriesLoading && <p className="text-xs text-slate-600 sm:col-span-2" role="status">Loading country list…</p>}
+              {countriesError && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 sm:col-span-2" role="alert">{countriesError}</p>}
             </div>
           )}
 
@@ -280,7 +310,11 @@ export default function RoleRegistrationForm({
           </p>
           <button
             type="submit"
-            disabled={isLoading || (['health_professional', 'community_health_worker'].includes(role) && availableFacilities.length === 0)}
+            disabled={
+              isLoading
+              || (['health_professional', 'community_health_worker'].includes(role) && availableFacilities.length === 0)
+              || (role === 'caregiver' && (countriesLoading || countries.length === 0))
+            }
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />}

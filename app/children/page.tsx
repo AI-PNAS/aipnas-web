@@ -20,6 +20,7 @@ export default function ChildrenPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [canRegisterChild, setCanRegisterChild] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -28,20 +29,34 @@ export default function ChildrenPage() {
         const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
         const sessionData = await sessionResponse.json();
         if (!sessionResponse.ok || !sessionData.user) {
-          router.push('/login');
+          router.replace('/login');
           return;
         }
+        const roleCanViewChildren = [
+          'caregiver',
+          'health_professional',
+          'community_health_worker',
+          'facility_admin',
+          'organization_admin',
+        ].includes(sessionData.user.role);
+        if (!roleCanViewChildren) {
+          router.replace('/dashboard');
+          return;
+        }
+        setHasAccess(true);
         setCanRegisterChild(['caregiver', 'health_professional', 'community_health_worker'].includes(sessionData.user.role));
 
         const response = await fetch('/api/children', { cache: 'no-store' });
         const data = await response.json();
         if (response.status === 401) {
-          router.push('/login');
+          router.replace('/login');
           return;
         }
         if (response.ok && data.success) {
           setChildren(data.children || []);
         }
+      } catch {
+        router.replace('/login');
       } finally {
         setLoading(false);
       }
@@ -53,13 +68,13 @@ export default function ChildrenPage() {
   const filteredChildren = children.filter((child) => {
     const term = search.trim().toLowerCase();
     if (!term) return true;
-    return [child.name, child.sex, child.nutritionStatus || '', child.riskLevel || '']
+    return [child.name, child.id, child.sex, child.nutritionStatus || '', child.riskLevel || '']
       .join(' ')
       .toLowerCase()
       .includes(term);
   });
 
-  if (loading) {
+  if (loading || !hasAccess) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-12 text-slate-700">
         <div className="mx-auto max-w-6xl rounded-[2rem] border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -80,7 +95,7 @@ export default function ChildrenPage() {
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">Child records</h1>
             </div>
             {canRegisterChild && <Link href="/register" className="rounded-full bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-600">
-              Screen a child
+              Register new child
             </Link>}
           </div>
 

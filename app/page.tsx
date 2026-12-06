@@ -1,335 +1,244 @@
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
 import Header from '@/app/components/Header';
 
-const steps = [
-  { title: 'Register child', description: 'Create a child profile with basic demographics and health context.' },
-  { title: 'Capture measurements', description: 'Enter or estimate weight, height, and MUAC for analysis.' },
-  { title: 'AI-assisted review', description: 'Use the pediatric nutrition engine to assess growth patterns and risk.' },
-  { title: 'Professional review', description: 'Clinicians verify the findings and determine follow-up actions.' },
+const waysItHelps = [
+  {
+    number: '01',
+    title: 'Bring care teams together',
+    description: 'Help approved health professionals and community partners coordinate around child nutrition.',
+  },
+  {
+    number: '02',
+    title: 'Support informed review',
+    description: 'Organize relevant growth information to support thoughtful, professional review.',
+  },
+  {
+    number: '03',
+    title: 'Encourage timely support',
+    description: 'Make it easier for care teams to recognize when a child may need additional attention.',
+  },
 ];
 
-const services = [
-  { title: 'Pediatric Nutrition Assessment', description: 'Screen growth and nutritional risk with real back-end analysis.' },
-  { title: 'Growth Monitoring', description: 'Track a child’s trend over time and compare history.' },
-  { title: 'AI-assisted Measurement', description: 'Support capture with guidance and confidence checks.' },
-  { title: 'Assessment History', description: 'Review stored results and historical records in one place.' },
+const growthPrinciples = [
+  'Age- and sex-aware interpretation',
+  'Transparent, standards-informed guidance',
+  'Professional review remains essential',
 ];
 
-const childStories = [
-  { src: '/public/images/aipnas-logo.png/ai.png', alt: 'Child receiving care and nutrition support', label: 'Early Visibility', title: 'Child receiving care and nutrition support' },
-  { src: '/public/images/aipnas-logo.png/b.png', alt: 'Community child nutrition monitoring', label: 'Focused Support', title: 'Community child nutrition monitoring' },
-];
+function SectionIcon({ kind }: { kind: 'care' | 'growth' | 'community' }) {
+  const props = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className: 'h-6 w-6',
+    'aria-hidden': true as const,
+  };
 
-const founders = [
-  { name: 'Belay Kassanew', role: 'Founder | Public Health Lead', initials: 'BK', image: '/belay.png' },
-  { name: 'Addisu Yirdaw', role: 'Co-Founder | Technology Lead', initials: 'AY' },
-];
-
-const platformFeatures = [
-  { title: 'AI-Assisted Nutrition Assessment', description: 'Support real measurements and image-quality review without unsupported visual diagnoses.' },
-  { title: 'WHO-Based Growth Monitoring', description: 'Use validated Z-scores and transparent anthropometric classifications.' },
-  { title: 'Child Health Records', description: 'Keep permanent child IDs and separate longitudinal assessment history.' },
-  { title: 'Malnutrition Risk Screening', description: 'Identify severe, moderate, normal, and incomplete nutrition findings.' },
-  { title: 'Offline-First Assessment', description: 'Save essential workflows and synchronize when connectivity returns.' },
-  { title: 'Nutrition Education', description: 'Provide practical caregiver and community nutrition resources.' },
-  { title: 'Professional Dashboard', description: 'Review actual records, follow-up needs, and authorized activity.' },
-  { title: 'Global Health Impact', description: 'View privacy-preserving aggregate geography and epidemiology data.' },
-];
-
-const userRoles = [
-  { title: 'Super Admin', description: 'Global control', initials: 'SA', accent: 'bg-slate-950 text-white' },
-  { title: 'Organization Admin', description: 'Organization management', initials: 'OA', accent: 'bg-indigo-100 text-indigo-800' },
-  { title: 'Facility Admin', description: 'Facility operations', initials: 'FA', accent: 'bg-blue-100 text-blue-800' },
-  { title: 'Health Professional', description: 'Clinical workspace', initials: 'HP', accent: 'bg-teal-100 text-teal-800' },
-  { title: 'Caregiver', description: 'My children', initials: 'CG', accent: 'bg-amber-100 text-amber-800' },
-  { title: 'NGO Officer', description: 'Community programs', initials: 'NO', accent: 'bg-emerald-100 text-emerald-800' },
-  { title: 'Researcher', description: 'Research analytics', initials: 'RS', accent: 'bg-violet-100 text-violet-800' },
-  { title: 'Platform Auditor', description: 'Security oversight', initials: 'PA', accent: 'bg-rose-100 text-rose-800' },
-];
+  if (kind === 'care') {
+    return <svg {...props}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /><path d="M9 12h6M12 9v6" /></svg>;
+  }
+  if (kind === 'growth') {
+    return <svg {...props}><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16V5M20 16v-7" /></svg>;
+  }
+  return <svg {...props}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.2" /><path d="M3.5 19v-1a5.5 5.5 0 0 1 11 0v1M15 14a4.5 4.5 0 0 1 5.5 4.3v.7" /></svg>;
+}
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(13,148,136,0.12),transparent_30%),radial-gradient(circle_at_top_right,rgba(14,165,233,0.10),transparent_30%)]" />
-        <div className="relative mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
-          <Header currentPage="home" />
+    <main className="min-h-screen overflow-hidden bg-slate-50 text-slate-900">
+      <Header currentPage="home" />
 
-          <div className="mt-12 grid items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]">
-            <div className="homepage-hero-text">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">
-                <span className="h-2 w-2 rounded-full bg-red-500 nutrition-alert-pulse" />
-                Early nutrition screening
-              </div>
-              <h1 className="mt-6 max-w-2xl text-5xl font-black leading-[1.02] tracking-tight text-slate-950 md:text-7xl">
-                Your Child&apos;s Nutrition Matters.
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 md:text-xl">
-                Detect malnutrition early. Support healthy growth. Help protect every child.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/login?mode=register" className="inline-flex min-h-14 items-center justify-center rounded-full bg-blue-700 px-7 py-4 text-base font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-800">
-                  Start Child Nutrition Screening
-                </Link>
-                <Link href="/about" className="inline-flex min-h-14 items-center justify-center rounded-full border border-slate-300 bg-white px-7 py-4 text-base font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50">
-                  How It Works
-                </Link>
-              </div>
-              <div className="mt-8 flex flex-wrap gap-3">
-                {['WHO-aligned screening', 'Offline-ready workflow', 'Human review'].map((item) => (
-                  <span key={item} className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700">
-                    {item}
-                  </span>
-                ))}
+      <section className="relative isolate border-b border-slate-200 bg-[#f4f8fc]">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-teal-100/60 blur-3xl" />
+          <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-sky-100/70 blur-3xl" />
+        </div>
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8 lg:px-10 lg:py-20">
+          <div className="homepage-copy relative z-10">
+            <p className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/80 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-teal-900">
+              <span className="h-2 w-2 rounded-full bg-teal-600" aria-hidden="true" />
+              AI-PNAS · Ethiopia
+            </p>
+            <h1 className="mt-6 max-w-xl text-4xl font-black leading-[1.08] tracking-tight text-[#0b1f3a] sm:text-5xl lg:text-[3.55rem]">
+              Detect Early.<br />
+              <span className="text-teal-800">Save Lives.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+              AI-powered child nutrition screening to support early identification, timely intervention, and healthier communities.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/services"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123a63] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/10 transition duration-200 hover:-translate-y-0.5 hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Explore AI-PNAS <span aria-hidden="true">→</span>
+              </Link>
+              <Link
+                href="#how-it-works"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white/80 px-6 py-3 text-sm font-bold text-slate-800 transition duration-200 hover:-translate-y-0.5 hover:border-teal-400 hover:bg-white"
+              >
+                Learn How It Works
+              </Link>
+            </div>
+            <p className="mt-5 max-w-lg text-xs leading-5 text-slate-500">
+              A digital support platform for health teams and communities. Clinical decisions remain with qualified professionals.
+            </p>
+          </div>
+
+          <div className="homepage-visual relative mx-auto w-full max-w-[36rem] pb-8 pt-3 sm:pb-10 lg:pt-0">
+            <div className="homepage-photo-frame relative aspect-[1.18/1] overflow-hidden rounded-[2rem] border-[6px] border-white bg-[#dceaf0] shadow-[0_28px_70px_-30px_rgba(11,31,58,0.42)] sm:rounded-[2.4rem]">
+              <Image
+                src="/public/images/aipnas-logo.png/b.png"
+                alt="A health worker gently measuring a child's upper arm during a community health visit"
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 560px"
+                className="object-cover object-[53%_42%]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#071a2c]/45 via-transparent to-[#071a2c]/5" aria-hidden="true" />
+              <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/30 bg-[#071a2c]/75 px-4 py-3 text-white shadow-lg backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:px-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-200">Community-centered care</p>
+                <p className="mt-1 text-sm font-medium sm:text-base">Supporting healthier starts for children.</p>
               </div>
             </div>
 
-            <div className="homepage-hero-photo relative">
-              <div className="relative aspect-[4/4.2] overflow-hidden rounded-[2.25rem] border border-slate-200 bg-slate-100 shadow-2xl shadow-slate-300/60">
-                <Image
-                  src="/public/images/aipnas-logo.png/ai.png"
-                  alt="Child receiving respectful care and nutrition support"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="homepage-photo-zoom object-cover"
-                />
-                <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/40 bg-slate-950/75 p-4 text-white backdrop-blur-md">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-teal-200">Early screening</p>
-                  <p className="mt-1 text-lg font-semibold">Notice changes. Act earlier.</p>
-                </div>
-              </div>
-              <div className="homepage-risk-indicator absolute -right-2 top-8 rounded-2xl border border-red-200 bg-white px-4 py-3 shadow-xl shadow-red-100">
-                <div className="flex items-center gap-3">
-                  <span className="relative flex h-4 w-4">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
-                    <span className="relative inline-flex h-4 w-4 rounded-full border-2 border-white bg-red-600 shadow-sm" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-wide text-red-700">Act early</p>
-                    <p className="mt-0.5 text-xs text-slate-600">Screen + review</p>
-                  </div>
-                </div>
-              </div>
-              <div className="homepage-arrow absolute -left-8 top-28 hidden items-center gap-2 text-blue-700 lg:flex" aria-hidden="true">
-                <span className="text-4xl">↘</span>
-                <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold">Screen early</span>
-              </div>
+            <div className="homepage-risk-badge absolute -right-1 top-5 z-10 flex max-w-[14rem] items-center gap-3 rounded-2xl border border-red-100 bg-white/95 p-3.5 shadow-xl shadow-red-950/10 sm:-right-3 sm:top-10 sm:p-4">
+              <span className="homepage-risk-ring relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                  <path d="M5 21V4m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0" />
+                  <path d="M12 7v3m0 2h.01" />
+                </svg>
+                <span className="homepage-risk-dot absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-red-600" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-sm font-extrabold text-slate-900">Early Risk Detection</span>
+                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-red-700">Illustrative demonstration</span>
+              </span>
+            </div>
+
+            <div className="homepage-data-chip homepage-data-chip-growth absolute -left-1 top-1/3 z-10 flex items-center gap-2.5 rounded-xl border border-white bg-white/95 px-3 py-2.5 text-xs font-bold text-slate-700 shadow-lg sm:-left-5 sm:px-4">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-800"><SectionIcon kind="growth" /></span>
+              Growth guidance
+            </div>
+            <div className="homepage-data-chip homepage-data-chip-care absolute -bottom-1 right-4 z-10 flex items-center gap-2.5 rounded-xl border border-white bg-white/95 px-3 py-2.5 text-xs font-bold text-slate-700 shadow-lg sm:bottom-0 sm:right-8 sm:px-4">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><SectionIcon kind="community" /></span>
+              Care team support
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-20">
-          <div className="max-w-3xl">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-700">Role-based experiences</p>
-            <h2 className="mt-4 text-4xl font-black tracking-tight text-slate-950 md:text-5xl">
-              One platform. Eight experiences.
-            </h2>
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-              Each account receives a personalized dashboard, navigation menu, data access and permitted actions.
+      <section id="how-it-works" className="scroll-mt-24 bg-white py-14 sm:py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-800">How AI-PNAS works</p>
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-[#0b1f3a] sm:text-4xl">Technology in support of better care.</h2>
+            <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
+              AI-PNAS is designed to help authorized teams organize information and coordinate appropriate support.
             </p>
           </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {userRoles.map((role) => (
-              <article
-                key={role.title}
-                className="group rounded-[1.5rem] border border-slate-200 bg-slate-50/70 p-5 transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:bg-white hover:shadow-lg"
-              >
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-black ${role.accent}`}>
-                  {role.initials}
-                </div>
-                <h3 className="mt-5 text-lg font-black text-slate-950">{role.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{role.description}</p>
+          <div className="mt-9 grid gap-4 md:grid-cols-3">
+            {waysItHelps.map((item) => (
+              <article key={item.number} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition duration-200 hover:-translate-y-1 hover:border-teal-200 hover:bg-white hover:shadow-lg sm:p-6">
+                <p className="text-xs font-black tracking-[0.16em] text-teal-800">{item.number}</p>
+                <h3 className="mt-3 text-lg font-bold text-[#0b1f3a]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="child-story-section border-b border-slate-200 bg-[#071a23] text-white">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-teal-300">Why early action matters</p>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">Make difficult nutrition cases visible sooner.</h2>
-            <p className="mt-4 text-base leading-7 text-slate-300">AI PNAS helps care teams turn measurements into a clear next step for every child.</p>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            {childStories.map((story, index) => (
-              <figure key={story.src} className="child-story-card" style={{ animationDelay: `${index * 180}ms` }}>
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-800">
-                  <Image src={story.src} alt={story.alt} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 hover:scale-105" />
-                </div>
-                <figcaption className="mt-4">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-teal-300">{story.label}</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{story.title}</p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+      <section className="border-y border-slate-200 bg-[#f2f7fb] py-14 sm:py-16">
+        <div className="mx-auto grid max-w-7xl gap-5 px-5 sm:px-8 md:grid-cols-2 lg:px-10">
+          <article className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800"><SectionIcon kind="care" /></div>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Child nutrition screening</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-[#0b1f3a]">A guided, professional process.</h2>
+            <p className="mt-3 text-sm leading-7 text-slate-600">
+              Screening tools are part of the authenticated AI-PNAS workspace and are available only to authorized users. This public page does not collect child information or provide screening results.
+            </p>
+          </article>
+
+          <article className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-800"><SectionIcon kind="growth" /></div>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-sky-800">WHO-aligned growth assessment</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-[#0b1f3a]">Standards-informed guidance.</h2>
+            <p className="mt-3 text-sm leading-7 text-slate-600">
+              Authorized clinical teams can use WHO-aligned child growth standards as one source of context. Results require professional interpretation and are not displayed on this public site.
+            </p>
+            <ul className="mt-4 space-y-2">
+              {growthPrinciples.map((principle) => (
+                <li key={principle} className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-700" aria-hidden="true" />
+                  {principle}
+                </li>
+              ))}
+            </ul>
+          </article>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-16 md:px-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-700">Platform capabilities</p>
-            <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
-              One connected child nutrition platform.
-            </h2>
+      <section className="bg-white py-14 sm:py-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 md:grid-cols-[0.85fr_1.15fr] lg:px-10">
+          <div className="relative overflow-hidden rounded-[1.75rem] border border-slate-200 bg-[#0b1f3a] p-6 text-white sm:p-8">
+            <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/10" aria-hidden="true" />
+            <div className="absolute -right-5 -top-5 h-28 w-28 rounded-full border border-white/10" aria-hidden="true" />
+            <span className="homepage-risk-ring relative flex h-12 w-12 items-center justify-center rounded-full bg-red-500/15 text-red-200">
+              <span className="absolute inset-0 rounded-full border border-red-300/50" aria-hidden="true" />
+              <span className="homepage-risk-dot absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-[#0b1f3a] bg-red-400" aria-hidden="true" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+                <path d="m12 3 9 16H3L12 3Z" /><path d="M12 9v4m0 3h.01" />
+              </svg>
+            </span>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-red-200">Early risk identification</p>
+            <p className="mt-2 text-xl font-bold">Notice concerns. Support timely review.</p>
+            <p className="mt-3 text-xs leading-5 text-slate-300">
+              Illustrative demonstration only — not a diagnosis, patient result, or alert about the pictured child.
+            </p>
           </div>
-          <Link href="/services" className="font-bold text-blue-700">Explore all services →</Link>
-        </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {platformFeatures.map((feature, index) => (
-            <article
-              key={feature.title}
-              className="rounded-[1.75rem] border border-sky-100 bg-gradient-to-br from-white to-sky-50/60 p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
-              style={{ animationDelay: `${index * 70}ms` }}
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-100 text-sm font-black text-blue-700">
-                {String(index + 1).padStart(2, '0')}
-              </div>
-              <h3 className="mt-5 text-lg font-black text-slate-950">{feature.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-slate-600">{feature.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-16 md:px-10">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-teal-700">How it works</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">A simple flow for child growth assessment.</h2>
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-4">
-          {steps.map((step, index) => (
-            <div key={step.title} className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-700">
-                {index + 1}
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900">{step.title}</h3>
-              <p className="mt-3 text-base leading-7 text-slate-600">{step.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-slate-900 text-white">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.28em] text-teal-300">Key services</p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">Support the full child nutrition workflow.</h2>
-            </div>
-            <Link href="/services" className="hidden rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 md:inline-flex">
-              Explore services
-            </Link>
-          </div>
-
-          <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {services.map((service) => (
-              <div key={service.title} className="rounded-[1.75rem] border border-white/10 bg-white/5 p-6">
-                <h3 className="text-xl font-semibold">{service.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-300">{service.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-6 py-16 md:px-10">
-        <div className="text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-700">Leadership</p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 md:text-4xl">Meet the Founders</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Combining public health expertise and technology to improve child nutrition worldwide.
-          </p>
-          <p className="mt-3 text-sm font-bold text-slate-800">
-            Two Founders. One Mission. Healthier Futures for Every Child.
-          </p>
-        </div>
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {founders.map((founder, index) => (
-            <article
-              key={founder.name}
-              className="founder-card rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm"
-              style={{ animationDelay: `${index * 140}ms` }}
-            >
-              <div className="flex items-center gap-4">
-                {founder.image ? (
-                  <Image src={founder.image} alt="Belay Kassanew" width={128} height={128} className="h-16 w-16 shrink-0 rounded-full border-4 border-white object-cover shadow-lg" />
-                ) : (
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-blue-700 to-teal-600 text-xl font-black text-white shadow-lg">
-                    {founder.initials}
-                  </div>
-                )}
-                <div>
-                  <h3 className="text-xl font-black text-slate-950">{founder.name}</h3>
-                  <p className="mt-1 text-sm font-bold text-blue-700">{founder.role}</p>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-6 py-16 md:px-10">
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:p-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-teal-700">AI + Human</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">AI assists. Health professionals decide.</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-              <p className="font-semibold text-slate-900">AI-assisted screening</p>
-              <p className="mt-2 text-sm leading-7 text-slate-600">Analyze anthropometric measurements and review growth-related indicators.</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-              <p className="font-semibold text-slate-900">Confidence information</p>
-              <p className="mt-2 text-sm leading-7 text-slate-600">Maintain transparency around measurement quality and AI support.</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-              <p className="font-semibold text-slate-900">Manual verification</p>
-              <p className="mt-2 text-sm leading-7 text-slate-600">Allow trained professionals to confirm, edit, or override estimates.</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-              <p className="font-semibold text-slate-900">Professional review</p>
-              <p className="mt-2 text-sm leading-7 text-slate-600">Keep decisions under appropriate clinical guidance and follow-up.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-6 pb-16 md:px-10">
-        <div className="rounded-[2rem] border border-teal-100 bg-teal-50 p-8 text-center md:p-12">
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">Start monitoring child growth with AI PNAS.</h2>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link href="/login?mode=register" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-              Create Account
-            </Link>
-            <Link href="/login" className="rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
-              Sign In
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-8 text-sm text-slate-600 md:flex-row md:items-center md:justify-between md:px-10">
           <div>
-            <p className="font-semibold text-slate-900">AI PNAS</p>
-            <p className="mt-1">AI-assisted pediatric nutritional assessment.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-800">Designed for responsible support</p>
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-[#0b1f3a]">Early signals should lead to human care.</h2>
+            <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
+              AI-PNAS aims to help authorized teams recognize when additional attention may be needed. It does not diagnose a child or replace clinical judgment, and the demonstration indicator shown here contains no patient data.
+            </p>
           </div>
-          <div className="flex flex-wrap gap-5">
-            <Link href="/about" className="hover:text-slate-900">About</Link>
-            <Link href="/services" className="hover:text-slate-900">Services</Link>
-            <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-            <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-            <Link href="/contact" className="hover:text-slate-900">Contact</Link>
+        </div>
+      </section>
+
+      <section className="border-t border-slate-200 bg-[#f2f7fb] py-14 sm:py-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 md:grid-cols-[1fr_auto] lg:px-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-800">About AI-PNAS</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-[#0b1f3a]">Working toward healthier communities.</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
+              AI-PNAS brings together technology, public health, and local partnerships to support child nutrition services in Ethiopia.
+            </p>
           </div>
+          <Link href="/about" className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-teal-400 hover:text-teal-900">
+            About AI-PNAS
+          </Link>
+        </div>
+      </section>
+
+      <footer className="bg-[#0b1f3a] text-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-9 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
+          <div>
+            <p className="text-lg font-black tracking-tight">AI-PNAS</p>
+            <p className="mt-1 text-xs text-slate-300">Supporting child nutrition and healthier communities.</p>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-200">
+            <Link href="/services" className="transition hover:text-teal-200">Services</Link>
+            <Link href="/about" className="transition hover:text-teal-200">About</Link>
+            <Link href="/contact" className="transition hover:text-teal-200">Contact</Link>
+            <Link href="/login" className="transition hover:text-teal-200">Login</Link>
+          </div>
+          <p className="text-xs text-slate-400">© {new Date().getFullYear()} AI-PNAS</p>
         </div>
       </footer>
     </main>

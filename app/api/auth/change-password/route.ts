@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       where: { username: payload.username.toLowerCase() },
     });
 
-    if (!user || !user.passwordChangeRequired || !verifyPassword(payload.currentPassword, user.passwordHash)) {
+    if (!user || user.accountStatus !== 'active' || !user.passwordChangeRequired || !verifyPassword(payload.currentPassword, user.passwordHash)) {
       return NextResponse.json(
         { success: false, message: 'The username or temporary password is invalid.' },
         { status: 401 },
@@ -48,6 +48,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, message: 'Choose a password different from the temporary password.' },
         { status: 400 },
+      );
+    }
+
+    const role = normalizeRole(user.role);
+    if (!role) {
+      return NextResponse.json(
+        { success: false, message: 'This account has an unsupported role. Contact an administrator.' },
+        { status: 403 },
       );
     }
 
@@ -78,7 +86,7 @@ export async function POST(request: NextRequest) {
         fullName: user.fullName,
         username: user.username,
         email: user.email ?? undefined,
-        role: normalizeRole(user.role),
+        role,
         organizationId: user.organizationId ?? undefined,
         primaryFacilityId: user.primaryFacilityId ?? undefined,
       }),

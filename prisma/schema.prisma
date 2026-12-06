@@ -211,6 +211,7 @@ model OrganizationRegistration {
   applicantPasswordHash String?
   applicantEmail String?
   applicantPhone String?
+  preferredLanguage String @default("en")
   organizationName String?
   organizationType String?
   country        String?

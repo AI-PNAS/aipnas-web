@@ -41,7 +41,36 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!user || !verifyPassword(payload.password, user.passwordHash)) {
+    if (!user) {
+      if (!payload.expectedRole || payload.expectedRole === 'caregiver') {
+        const application = await prisma.organizationRegistration.findFirst({
+          where: {
+            requestedRole: 'caregiver',
+            status: { in: ['pending', 'under_review'] },
+            OR: [{ requestedUsername: identifier }, { applicantEmail: identifier }],
+          },
+          select: { applicantPasswordHash: true },
+        });
+
+        if (application?.applicantPasswordHash && verifyPassword(payload.password, application.applicantPasswordHash)) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'APPLICATION_PENDING',
+              message: 'Registration submitted — Pending Review. You can sign in after an authorized reviewer approves your account.',
+            },
+            { status: 403 },
+          );
+        }
+      }
+
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password.' },
+        { status: 401 },
+      );
+    }
+
+    if (!verifyPassword(payload.password, user.passwordHash)) {
       return NextResponse.json(
         {
           success: false,
@@ -58,8 +87,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sessionRole = normalizeRole(user.role);
+    if (!sessionRole) {
+      return NextResponse.json(
+        { success: false, message: 'This account has an unsupported role. Contact an administrator.' },
+        { status: 403 },
+      );
+    }
+
     const roleMatches =
-      user.role === payload.expectedRole ||
+      sessionRole === payload.expectedRole ||
       (payload.expectedRole === 'caregiver' && user.role === 'family');
     if (payload.expectedRole && !roleMatches) {
       return NextResponse.json(
@@ -82,7 +119,7 @@ export async function POST(request: NextRequest) {
       fullName: user.fullName,
       username: user.username,
       email: user.email ?? undefined,
-      role: normalizeRole(user.role),
+      role: sessionRole,
       organizationId: user.organizationId ?? undefined,
       primaryFacilityId: user.primaryFacilityId ?? undefined,
     });
@@ -105,7 +142,7 @@ export async function POST(request: NextRequest) {
         fullName: user.fullName,
         username: user.username,
         email: user.email,
-        role: normalizeRole(user.role),
+        role: sessionRole,
       },
     });
   } catch (error) {

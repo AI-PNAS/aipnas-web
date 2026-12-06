@@ -1,5 +1,4 @@
 import Header from '@/app/components/Header';
-import Link from 'next/link';
 
 export default function MalnutritionAwarenessPage() {
   return (
@@ -11,7 +10,6 @@ export default function MalnutritionAwarenessPage() {
         <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-600">
           Early nutrition screening can identify children who need further measurement and professional assessment. Seek urgent clinical review for bilateral pitting oedema or severe danger signs.
         </p>
-        <Link href="/register" className="mt-8 inline-flex rounded-full bg-red-600 px-6 py-3 font-bold text-white">Begin Screening</Link>
       </section>
     </main>
   );

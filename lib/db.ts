@@ -3,7 +3,7 @@
 import { PrismaClient } from '@prisma/client';
 import { ChildData } from './types';
 import { analyzeChildNutrition } from './nutrition/analyzer';
-import { SessionUser } from './session';
+import type { SessionUser } from './session';
 
 const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build';
 const DATABASE_URL_CONFIGURED = Boolean(process.env.DATABASE_URL);

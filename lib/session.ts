@@ -78,17 +78,18 @@ export function verifySessionPayload(token: string): SessionUser | null {
 
     const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionUser;
 
-    if (!payload.id || (!payload.username && !payload.email) || !payload.role) {
+    const role = normalizeRole(payload.role);
+    if (!payload.id || (!payload.username && !payload.email) || !role) {
       return null;
     }
 
-    return payload;
+    return { ...payload, role };
   } catch {
     return null;
   }
 }
 
-export function normalizeRole(role: string | undefined): SessionRole {
+export function normalizeRole(role: string | undefined): SessionRole | null {
   const roles: SessionRole[] = [
     'caregiver',
     'health_professional',
@@ -101,12 +102,41 @@ export function normalizeRole(role: string | undefined): SessionRole {
     'community_health_worker',
   ];
 
-  return roles.includes(role as SessionRole) ? (role as SessionRole) : 'caregiver';
+  if (role === 'family') return 'caregiver';
+  return roles.includes(role as SessionRole) ? (role as SessionRole) : null;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get(getSessionCookieName())?.value;
+  const sessionUser = sessionToken ? verifySessionPayload(sessionToken) : null;
+  if (!sessionUser) return null;
 
-  return sessionToken ? verifySessionPayload(sessionToken) : null;
+  const { prisma } = await import('@/lib/db');
+  const user = await prisma.user.findUnique({
+    where: { id: sessionUser.id },
+    select: {
+      id: true,
+      fullName: true,
+      username: true,
+      email: true,
+      role: true,
+      accountStatus: true,
+      organizationId: true,
+      primaryFacilityId: true,
+    },
+  });
+  const role = user ? normalizeRole(user.role) : null;
+
+  if (!user || user.accountStatus !== 'active' || !role) return null;
+
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    username: user.username,
+    email: user.email ?? undefined,
+    role,
+    organizationId: user.organizationId ?? undefined,
+    primaryFacilityId: user.primaryFacilityId ?? undefined,
+  };
 }
