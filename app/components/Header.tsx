@@ -38,6 +38,7 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
     { href: '/donate', label: language === 'en' ? 'Donate for Child Screening' : 'ለልጆች ግምገማ ይድጎሙ' },
     { href: '/our-team', label: language === 'en' ? 'Our Team' : 'ቡድን' },
     { href: '/partners', label: language === 'en' ? 'Partners' : 'አጋሮች' },
+    { href: '/organizations/register', label: language === 'en' ? 'Register Organization' : 'ድርጅት ይመዝገቡ' },
   ];
 
   const pageLinkStyles = (page: string) =>

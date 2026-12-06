@@ -1,10 +1,10 @@
 // API route: Register a new child
 
 import { NextRequest, NextResponse } from 'next/server';
-import { registerChild, analyzeAndSaveNutrition, isDatabaseConfigured } from '@/lib/db';
+import { registerChild, analyzeAndSaveNutrition, isDatabaseConfigured, prisma } from '@/lib/db';
 import { registerChildSchema } from '@/lib/validation';
 import { z } from 'zod';
-import { randomUUID } from 'crypto';
+import { randomBytes } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { getSessionUser } from '@/lib/session';
 
@@ -33,7 +33,26 @@ export async function POST(request: NextRequest) {
     // Validate input
     const validatedData = registerChildSchema.parse(data);
     if (!validatedData.patientId) {
-      validatedData.patientId = `AI-PNAS-${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
+      validatedData.patientId = `APN-CH-${randomBytes(4).toString('hex').toUpperCase()}`;
+    }
+
+    if (validatedData.dateOfBirth) {
+      const duplicate = await prisma.child.findFirst({
+        where: {
+          name: { equals: validatedData.name, mode: 'insensitive' },
+          dateOfBirth: validatedData.dateOfBirth,
+          sex: validatedData.sex,
+          createdById: user.id,
+        },
+      });
+      if (duplicate) {
+        return NextResponse.json({
+          success: false,
+          message: `A matching child profile already exists: ${duplicate.patientId || duplicate.id}.`,
+          code: 'POTENTIAL_DUPLICATE_CHILD',
+          duplicateId: duplicate.patientId || duplicate.id,
+        }, { status: 409 });
+      }
     }
 
     // Register child

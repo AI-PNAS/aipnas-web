@@ -136,6 +136,8 @@ model User {
   passwordChangeRequired Boolean     @default(false)
   role                  String       @default("caregiver")
   accountStatus         String       @default("active")
+  country               String?
+  preferredLanguage     String       @default("en")
   organizationId        String?
   primaryFacilityId     String?
   createdAt             DateTime     @default(now())

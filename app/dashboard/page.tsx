@@ -11,7 +11,7 @@ interface SessionUser {
   fullName: string;
   username?: string;
   email?: string | null;
-  role: 'caregiver' | 'health_professional' | 'facility_admin' | 'organization_admin' | 'super_admin' | 'ngo_officer' | 'researcher' | 'platform_auditor';
+  role: 'caregiver' | 'health_professional' | 'facility_admin' | 'organization_admin' | 'super_admin' | 'ngo_officer' | 'researcher' | 'platform_auditor' | 'community_health_worker';
 }
 
 interface ChildRecord {
@@ -147,7 +147,25 @@ export default function DashboardPage() {
     return <PublicDashboardPreview />;
   }
 
-  const isProfessional = user.role === 'health_professional';
+  const isProfessional = [
+    'health_professional',
+    'facility_admin',
+    'organization_admin',
+    'ngo_officer',
+    'community_health_worker',
+  ].includes(user.role);
+
+  const roleLabels: Record<SessionUser['role'], string> = {
+    caregiver: 'Caregiver portal',
+    health_professional: 'Health professional portal',
+    facility_admin: 'Facility administrator portal',
+    organization_admin: 'Organization administrator portal',
+    super_admin: 'Super Admin portal',
+    ngo_officer: 'NGO officer portal',
+    researcher: 'Research analytics portal',
+    platform_auditor: 'Platform auditor portal',
+    community_health_worker: 'Community health worker portal',
+  };
 
   const filteredChildren = children.filter((child) => {
     const matchesQuery = `${child.name} ${child.id} ${child.nutritionStatus || ''}`.toLowerCase().includes(query.trim().toLowerCase());
@@ -173,7 +191,7 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-teal-700">
-                {isProfessional ? 'Health professional portal' : 'Family portal'}
+                {roleLabels[user.role]}
               </p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">Welcome, {user.fullName}</h1>
             </div>

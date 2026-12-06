@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/db';
+import { getChildById, prisma } from '@/lib/db';
 import { getSessionUser } from '@/lib/session';
 
 const captureSchema = z.object({
@@ -18,15 +18,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const payload = captureSchema.parse(await request.json());
-    const child = await prisma.child.findFirst({
+    const childByRecordId = await prisma.child.findFirst({
       where: {
-        OR: [
-          { id: payload.childId },
-          { patientId: payload.childId },
-        ],
+        OR: [{ id: payload.childId }, { patientId: payload.childId }],
       },
+      select: { id: true },
     });
-    if (!child || (user.role !== 'health_professional' && child.createdById !== user.id)) {
+    const child = childByRecordId ? await getChildById(childByRecordId.id, user) : null;
+    if (!child) {
       return NextResponse.json({ success: false, message: 'Child not found or access denied.' }, { status: 403 });
     }
 

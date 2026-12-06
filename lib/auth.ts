@@ -25,7 +25,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return timingSafeEqual(computedHash, providedHash);
 }
 
-export function generateUsername(name: string): string {
+export function generateUsername(name: string, countryCode?: string): string {
   const prefix = name
     .trim()
     .split(/\s+/)[0]
@@ -38,7 +38,13 @@ export function generateUsername(name: string): string {
     USERNAME_SUFFIX_ALPHABET[randomInt(USERNAME_SUFFIX_ALPHABET.length)],
   ).join('');
 
-  return `${prefix}-${suffix}`;
+  const normalizedCountry = countryCode
+    ?.trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 2);
+
+  return normalizedCountry ? `${normalizedCountry.toLowerCase()}-${prefix}-${suffix}` : `${prefix}-${suffix}`;
 }
 
 export function generateTemporaryPassword(): string {

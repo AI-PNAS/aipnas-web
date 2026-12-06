@@ -9,7 +9,8 @@ export type SessionRole =
   | 'super_admin'
   | 'ngo_officer'
   | 'researcher'
-  | 'platform_auditor';
+  | 'platform_auditor'
+  | 'community_health_worker';
 
 export interface SessionUser {
   id: string;
@@ -91,6 +92,7 @@ export function normalizeRole(role: string | undefined): SessionRole {
     'ngo_officer',
     'researcher',
     'platform_auditor',
+    'community_health_worker',
   ];
 
   return roles.includes(role as SessionRole) ? (role as SessionRole) : 'caregiver';

@@ -8,6 +8,8 @@ import { isSessionConfigured } from '@/lib/session';
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(120, 'Full name is too long'),
+  country: z.string().trim().max(100).optional(),
+  preferredLanguage: z.enum(['en', 'am']).default('en'),
   email: z.preprocess(
     (value) => value === '' ? undefined : value,
     z.string().trim().email('Enter a valid email address.').max(254, 'Email is too long').optional(),
@@ -54,11 +56,13 @@ export async function POST(request: NextRequest) {
         user = await prisma.user.create({
           data: {
             fullName: payload.fullName,
-            username: generateUsername(payload.fullName),
+            username: generateUsername(payload.fullName, payload.country),
             email: normalizedEmail,
             passwordHash: hashPassword(temporaryPassword),
             passwordChangeRequired: true,
             role: 'caregiver',
+            country: payload.country || null,
+            preferredLanguage: payload.preferredLanguage,
           },
           select: {
             id: true,

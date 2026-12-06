@@ -5,8 +5,12 @@ ALTER TABLE "Child"
 
 ALTER TABLE "User"
   ADD COLUMN IF NOT EXISTS "accountStatus" TEXT NOT NULL DEFAULT 'active',
+  ADD COLUMN IF NOT EXISTS "country" TEXT,
+  ADD COLUMN IF NOT EXISTS "preferredLanguage" TEXT NOT NULL DEFAULT 'en',
   ADD COLUMN IF NOT EXISTS "organizationId" TEXT,
   ADD COLUMN IF NOT EXISTS "primaryFacilityId" TEXT;
+
+ALTER TABLE "User" ALTER COLUMN "role" SET DEFAULT 'caregiver';
 
 CREATE TABLE IF NOT EXISTS "Organization" (
   "id" TEXT NOT NULL,
@@ -34,8 +38,8 @@ CREATE INDEX IF NOT EXISTS "Organization_country_idx" ON "Organization"("country
 CREATE TABLE IF NOT EXISTS "OrganizationRegistration" (
   "id" TEXT NOT NULL,
   "organizationId" TEXT,
-  "organizationName" TEXT NOT NOT NULL,
-  "organizationType" TEXT NOT NOT NULL,
+  "organizationName" TEXT NOT NULL,
+  "organizationType" TEXT NOT NULL,
   "country" TEXT NOT NULL,
   "registrationNumber" TEXT,
   "headquartersAddress" TEXT NOT NULL,
@@ -131,3 +135,43 @@ CREATE INDEX IF NOT EXISTS "Child_facilityId_idx" ON "Child"("facilityId");
 CREATE INDEX IF NOT EXISTS "Child_caregiverId_idx" ON "Child"("caregiverId");
 CREATE INDEX IF NOT EXISTS "User_organizationId_idx" ON "User"("organizationId");
 CREATE INDEX IF NOT EXISTS "User_primaryFacilityId_idx" ON "User"("primaryFacilityId");
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Child_organizationId_fkey') THEN
+    ALTER TABLE "Child" ADD CONSTRAINT "Child_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Child_facilityId_fkey') THEN
+    ALTER TABLE "Child" ADD CONSTRAINT "Child_facilityId_fkey" FOREIGN KEY ("facilityId") REFERENCES "Facility"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Child_caregiverId_fkey') THEN
+    ALTER TABLE "Child" ADD CONSTRAINT "Child_caregiverId_fkey" FOREIGN KEY ("caregiverId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'User_organizationId_fkey') THEN
+    ALTER TABLE "User" ADD CONSTRAINT "User_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'User_primaryFacilityId_fkey') THEN
+    ALTER TABLE "User" ADD CONSTRAINT "User_primaryFacilityId_fkey" FOREIGN KEY ("primaryFacilityId") REFERENCES "Facility"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'OrganizationRegistration_organizationId_fkey') THEN
+    ALTER TABLE "OrganizationRegistration" ADD CONSTRAINT "OrganizationRegistration_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Facility_organizationId_fkey') THEN
+    ALTER TABLE "Facility" ADD CONSTRAINT "Facility_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'OrganizationMembership_userId_fkey') THEN
+    ALTER TABLE "OrganizationMembership" ADD CONSTRAINT "OrganizationMembership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'OrganizationMembership_organizationId_fkey') THEN
+    ALTER TABLE "OrganizationMembership" ADD CONSTRAINT "OrganizationMembership_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FacilityAssignment_userId_fkey') THEN
+    ALTER TABLE "FacilityAssignment" ADD CONSTRAINT "FacilityAssignment_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FacilityAssignment_facilityId_fkey') THEN
+    ALTER TABLE "FacilityAssignment" ADD CONSTRAINT "FacilityAssignment_facilityId_fkey" FOREIGN KEY ("facilityId") REFERENCES "Facility"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'AuditLog_actorId_fkey') THEN
+    ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;

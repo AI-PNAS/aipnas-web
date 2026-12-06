@@ -15,6 +15,7 @@ interface AnalysisLog {
 
 interface ChildData {
   id: string;
+  patientId: string | null;
   name: string;
   age: number;
   sex: string;
@@ -189,6 +190,16 @@ export default function ChildDetailsPage({ params }: ChildDetailsPageProps) {
         <Link href="/dashboard" className="text-blue-600 hover:text-blue-800 font-semibold mb-6 inline-block">
           ← Back to Dashboard
         </Link>
+
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-teal-700">Permanent Child ID</p>
+            <p className="mt-2 font-mono text-lg font-black text-slate-950">{child.patientId || child.id}</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">
+            Demographic profile + screening history
+          </span>
+        </div>
 
         <AnalysisResult result={currentAnalysis} />
 

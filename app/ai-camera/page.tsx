@@ -446,7 +446,7 @@ export default function AICameraPage() {
                 <p className={`mt-3 text-sm font-bold ${imageQuality === 'warning' ? 'text-amber-300' : 'text-emerald-300'}`}>{qualityMessage}</p>
                 <label className="mt-4 block text-sm font-bold">
                   Permanent AI-PNAS Child ID
-                  <input value={childId} onChange={(event) => setChildId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-white outline-none" placeholder="AI-PNAS-..." />
+                  <input value={childId} onChange={(event) => setChildId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-white outline-none" placeholder="APN-CH-8K42M1A9" />
                 </label>
                 <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-slate-300">
                   <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1" />

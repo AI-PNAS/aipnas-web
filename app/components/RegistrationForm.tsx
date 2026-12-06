@@ -47,6 +47,11 @@ const initialForm: FormState = {
   poorFeeding: 'Not assessed',
   recentWeightLoss: 'Not assessed',
   growthFaltering: 'Not assessed',
+  unableToDrink: 'Not assessed',
+  vomitingEverything: 'Not assessed',
+  convulsions: 'Not assessed',
+  lethargicOrUnconscious: 'Not assessed',
+  severeClinicalIllness: 'Not assessed',
 };
 
 const yesNoOptions = [
@@ -232,6 +237,11 @@ export default function RegistrationForm({ onSubmit, isLoading }: RegistrationFo
         `Poor feeding: ${form.poorFeeding}`,
         `Recent weight loss: ${form.recentWeightLoss}`,
         `Growth faltering: ${form.growthFaltering}`,
+        `Unable to drink or breastfeed: ${form.unableToDrink}`,
+        `Vomiting everything: ${form.vomitingEverything}`,
+        `Convulsions: ${form.convulsions}`,
+        `Lethargic or unconscious: ${form.lethargicOrUnconscious}`,
+        `Severe clinical illness: ${form.severeClinicalIllness}`,
       ].join(' | '),
     });
   };

@@ -30,6 +30,8 @@ function LoginForm() {
   const [registerForm, setRegisterForm] = useState({
     fullName: '',
     email: '',
+    country: '',
+    preferredLanguage: 'en',
   });
 
   const switchMode = (nextMode: AuthMode) => {
@@ -99,6 +101,8 @@ function LoginForm() {
         body: JSON.stringify({
           fullName: registerForm.fullName,
           email: registerForm.email,
+          country: registerForm.country,
+          preferredLanguage: registerForm.preferredLanguage,
         }),
       });
       if (!result.ok) {
@@ -265,6 +269,19 @@ function LoginForm() {
                 <label className="block text-sm font-medium text-slate-200">
                   Email
                   <input type="email" value={registerForm.email} onChange={(event) => setRegisterForm((prev) => ({ ...prev, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Optional" />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-200">
+                  Country
+                  <input type="text" value={registerForm.country} onChange={(event) => setRegisterForm((prev) => ({ ...prev, country: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Ethiopia" />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-200">
+                  Preferred language
+                  <select value={registerForm.preferredLanguage} onChange={(event) => setRegisterForm((prev) => ({ ...prev, preferredLanguage: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-900 px-4 py-3 text-white outline-none">
+                    <option value="en">English</option>
+                    <option value="am">Amharic</option>
+                  </select>
                 </label>
 
                 <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">

@@ -41,6 +41,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (user.accountStatus !== 'active') {
+      return NextResponse.json(
+        { success: false, message: 'This account is inactive or pending activation.' },
+        { status: 403 },
+      );
+    }
+
     if (user.passwordChangeRequired) {
       return NextResponse.json({
         success: true,
