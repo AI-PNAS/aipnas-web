@@ -7,7 +7,6 @@ import { Suspense, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
 
 type AuthMode = 'login' | 'register';
-type Role = 'family' | 'health_professional';
 
 function LoginForm() {
   const router = useRouter();
@@ -17,18 +16,20 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [temporaryCredentials, setTemporaryCredentials] = useState<{ username: string; password: string } | null>(null);
+  const [pendingUsername, setPendingUsername] = useState<string | null>(null);
+  const [pendingCurrentPassword, setPendingCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   const [loginForm, setLoginForm] = useState({
-    email: '',
+    username: '',
     password: '',
   });
 
   const [registerForm, setRegisterForm] = useState({
     fullName: '',
     email: '',
-    password: '',
-    confirmPassword: '',
-    role: 'family' as Role,
   });
 
   const switchMode = (nextMode: AuthMode) => {
@@ -46,7 +47,12 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      const result = await apiRequest<{ success: boolean; message?: string }>(
+      const result = await apiRequest<{
+        success: boolean;
+        message?: string;
+        mustChangePassword?: boolean;
+        username?: string;
+      }>(
         '/api/auth/login',
         {
         method: 'POST',
@@ -57,6 +63,14 @@ function LoginForm() {
         throw new Error(result.message);
       }
 
+      if (result.data?.mustChangePassword) {
+        setPendingUsername(result.data.username || loginForm.username);
+        setPendingCurrentPassword(loginForm.password);
+        setSuccess('For your security, choose a new password before continuing.');
+        return;
+      }
+
+      setTemporaryCredentials(null);
       setSuccess('Signed in successfully. Redirecting...');
       setTimeout(() => router.push('/dashboard'), 500);
     } catch (err) {
@@ -71,30 +85,20 @@ function LoginForm() {
     setError(null);
     setSuccess(null);
 
-    if (registerForm.password !== registerForm.confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
-    if (registerForm.password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-
     setIsLoading(true);
 
     try {
       const result = await apiRequest<{
         success: boolean;
         message?: string;
+      temporaryPassword?: string;
+      user?: { username: string };
         errors?: Array<{ message?: string }>;
       }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
           fullName: registerForm.fullName,
           email: registerForm.email,
-          password: registerForm.password,
-          role: registerForm.role,
         }),
       });
       if (!result.ok) {
@@ -108,10 +112,58 @@ function LoginForm() {
         throw new Error(validationMessages || result.message || 'Failed to create account');
       }
 
-      setSuccess('Account created successfully. Redirecting...');
-      setTimeout(() => router.push('/dashboard'), 600);
+      if (!result.data?.user?.username || !result.data.temporaryPassword) {
+        throw new Error('The account was created, but the temporary credentials were not returned. Contact support before signing in.');
+      }
+
+      const credentials = {
+        username: result.data.user.username,
+        password: result.data.temporaryPassword,
+      };
+      setTemporaryCredentials(credentials);
+      setLoginForm(credentials);
+      setMode('login');
+      setSuccess('Account created. Save these credentials; you will replace the temporary password at first sign-in.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create account');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePasswordChange = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (newPassword !== confirmNewPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await apiRequest<{ success: boolean; message?: string }>(
+        '/api/auth/change-password',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            username: pendingUsername,
+            currentPassword: pendingCurrentPassword,
+            newPassword,
+          }),
+        },
+      );
+
+      if (!result.ok) {
+        throw new Error(result.message);
+      }
+
+      setTemporaryCredentials(null);
+      setSuccess('Password updated. Redirecting...');
+      setTimeout(() => router.push('/dashboard'), 500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setIsLoading(false);
     }
@@ -151,11 +203,34 @@ function LoginForm() {
             {error && <p className="mb-4 rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">{error}</p>}
             {success && <p className="mb-4 rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{success}</p>}
 
-            {mode === 'login' ? (
+            {temporaryCredentials && (
+              <div className="mb-5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-sm text-amber-100" role="status">
+                <p className="font-semibold">Save your temporary sign-in details now</p>
+                <p className="mt-2">Username: <code className="select-all">{temporaryCredentials.username}</code></p>
+                <p className="mt-1">Temporary password: <code className="select-all">{temporaryCredentials.password}</code></p>
+              </div>
+            )}
+
+            {pendingUsername ? (
+              <form onSubmit={handlePasswordChange} className="space-y-4">
+                <p className="text-sm leading-6 text-slate-300">Create a new password to activate your account. Use at least 12 characters.</p>
+                <label className="block text-sm font-medium text-slate-200">
+                  New password
+                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" />
+                </label>
+                <label className="block text-sm font-medium text-slate-200">
+                  Confirm new password
+                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" />
+                </label>
+                <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">
+                  {isLoading ? 'Updating password...' : 'Set new password'}
+                </button>
+              </form>
+            ) : mode === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <label className="block text-sm font-medium text-slate-200">
-                  Email
-                  <input type="email" required value={loginForm.email} onChange={(event) => setLoginForm((prev) => ({ ...prev, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="you@example.com" />
+                  Username or email
+                  <input type="text" required autoComplete="username" value={loginForm.username} onChange={(event) => setLoginForm((prev) => ({ ...prev, username: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Your AI-PNAS username" />
                 </label>
 
                 <label className="block text-sm font-medium text-slate-200">
@@ -173,7 +248,7 @@ function LoginForm() {
                     <input type="checkbox" className="rounded border-white/20 bg-white/5" />
                     Remember me
                   </label>
-                  <Link href="/" className="text-cyan-200 hover:text-cyan-100">Forgot password?</Link>
+                  <Link href="/contact" className="text-cyan-200 hover:text-cyan-100">Need help signing in?</Link>
                 </div>
 
                 <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">
@@ -189,27 +264,7 @@ function LoginForm() {
 
                 <label className="block text-sm font-medium text-slate-200">
                   Email
-                  <input type="email" required value={registerForm.email} onChange={(event) => setRegisterForm((prev) => ({ ...prev, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="you@example.com" />
-                </label>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-200">
-                    Password
-                    <input type="password" required minLength={8} value={registerForm.password} onChange={(event) => setRegisterForm((prev) => ({ ...prev, password: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="At least 8 characters" />
-                  </label>
-
-                  <label className="block text-sm font-medium text-slate-200">
-                    Confirm Password
-                    <input type="password" required minLength={8} value={registerForm.confirmPassword} onChange={(event) => setRegisterForm((prev) => ({ ...prev, confirmPassword: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Repeat password" />
-                  </label>
-                </div>
-
-                <label className="block text-sm font-medium text-slate-200">
-                  Role
-                  <select value={registerForm.role} onChange={(event) => setRegisterForm((prev) => ({ ...prev, role: event.target.value as Role }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30">
-                    <option value="family" className="bg-slate-900">Family</option>
-                    <option value="health_professional" className="bg-slate-900">Health Professional</option>
-                  </select>
+                  <input type="email" value={registerForm.email} onChange={(event) => setRegisterForm((prev) => ({ ...prev, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Optional" />
                 </label>
 
                 <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">

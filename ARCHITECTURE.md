@@ -29,12 +29,32 @@
            │
            ↓ (SQL)
 ┌─────────────────────────────────────────┐
-│    SQLite Database                      │
+│    Neon PostgreSQL Database             │
 │  - Child data                           │
 │  - Analysis logs                        │
 │  - Assessment history                   │
 └─────────────────────────────────────────┘
 ```
+
+## Account authentication (current implementation)
+
+- Account identifiers are unique, normalized usernames. Existing accounts are
+  assigned a migration-safe username, while new caregiver accounts receive a
+  generated username based on their first name.
+- Email is optional and remains supported for legacy sign-in.
+- Public registration creates caregiver (`family`) accounts only; staff roles
+  must not be granted through public self-registration.
+- A cryptographically random temporary password is generated at registration,
+  stored as a scrypt hash, shown once in the registration response, and must be
+  replaced with a password of at least 12 characters before the account can
+  sign in to protected features.
+- Usernames have a database unique constraint. Generation retries on unique
+  constraint collisions.
+
+This is the first authentication refinement phase, not the completed
+multi-tenant platform. Organization/facility membership, approval workflows,
+server-enforced tenant isolation, password recovery, and durable rate limiting
+still need separate implementation and deployment validation.
 
 ## Core Business Logic
 

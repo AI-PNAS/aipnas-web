@@ -1,13 +1,24 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 
-export type SessionRole = 'family' | 'health_professional';
+export type SessionRole =
+  | 'caregiver'
+  | 'health_professional'
+  | 'facility_admin'
+  | 'organization_admin'
+  | 'super_admin'
+  | 'ngo_officer'
+  | 'researcher'
+  | 'platform_auditor';
 
 export interface SessionUser {
   id: string;
   fullName: string;
-  email: string;
+  username?: string;
+  email?: string;
   role: SessionRole;
+  organizationId?: string;
+  primaryFacilityId?: string;
 }
 
 const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build';
@@ -60,7 +71,7 @@ export function verifySessionPayload(token: string): SessionUser | null {
 
     const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionUser;
 
-    if (!payload.id || !payload.email || !payload.role) {
+    if (!payload.id || (!payload.username && !payload.email) || !payload.role) {
       return null;
     }
 
@@ -71,7 +82,18 @@ export function verifySessionPayload(token: string): SessionUser | null {
 }
 
 export function normalizeRole(role: string | undefined): SessionRole {
-  return role === 'health_professional' ? 'health_professional' : 'family';
+  const roles: SessionRole[] = [
+    'caregiver',
+    'health_professional',
+    'facility_admin',
+    'organization_admin',
+    'super_admin',
+    'ngo_officer',
+    'researcher',
+    'platform_auditor',
+  ];
+
+  return roles.includes(role as SessionRole) ? (role as SessionRole) : 'caregiver';
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {

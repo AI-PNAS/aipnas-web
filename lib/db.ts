@@ -49,10 +49,18 @@ export async function registerChild(
     delete data.height;
     delete data.muac;
 
+    const account = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { organizationId: true, primaryFacilityId: true, role: true },
+    });
+
     const child = await prisma.child.create({
       data: {
         ...data,
         createdById: userId,
+        organizationId: account?.organizationId ?? undefined,
+        facilityId: account?.primaryFacilityId ?? undefined,
+        caregiverId: account?.role === 'caregiver' ? userId : undefined,
         ...(typeof weight === 'number' ? { weight } : {}),
         ...(typeof height === 'number' ? { height } : {}),
         ...(typeof muac === 'number' ? { muac } : {}),
@@ -131,8 +139,23 @@ export async function analyzeAndSaveNutrition(childId: string) {
  */
 export async function getAllChildren(user: SessionUser) {
   try {
+    let where: Record<string, unknown>;
+
+    if (user.role === 'caregiver') {
+      where = { OR: [{ createdById: user.id }, { caregiverId: user.id }] };
+    } else if (user.role === 'health_professional' && user.primaryFacilityId) {
+      where = { facilityId: user.primaryFacilityId };
+    } else if (['facility_admin'].includes(user.role) && user.primaryFacilityId) {
+      where = { facilityId: user.primaryFacilityId };
+    } else if (['organization_admin', 'ngo_officer'].includes(user.role) && user.organizationId) {
+      where = { organizationId: user.organizationId };
+    } else {
+      // Platform and researcher roles do not receive identifiable child records unless an explicit scoped view is added.
+      where = { id: '__NO_RECORDS__' };
+    }
+
     return await prisma.child.findMany({
-      where: user.role === 'health_professional' ? undefined : { createdById: user.id },
+      where: where as never,
       orderBy: { createdAt: 'desc' },
     });
   } catch (error) {
@@ -146,10 +169,24 @@ export async function getAllChildren(user: SessionUser) {
  */
 export async function getChildrenByRiskLevel(riskLevel: string, user: SessionUser) {
   try {
+    let scopedWhere: Record<string, unknown>;
+
+    if (user.role === 'caregiver') {
+      scopedWhere = { OR: [{ createdById: user.id }, { caregiverId: user.id }] };
+    } else if (user.role === 'health_professional' && user.primaryFacilityId) {
+      scopedWhere = { facilityId: user.primaryFacilityId };
+    } else if (user.role === 'facility_admin' && user.primaryFacilityId) {
+      scopedWhere = { facilityId: user.primaryFacilityId };
+    } else if (['organization_admin', 'ngo_officer'].includes(user.role) && user.organizationId) {
+      scopedWhere = { organizationId: user.organizationId };
+    } else {
+      scopedWhere = { id: '__NO_RECORDS__' };
+    }
+
     return await prisma.child.findMany({
       where: {
         riskLevel,
-        ...(user.role === 'health_professional' ? {} : { createdById: user.id }),
+        ...scopedWhere,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -167,7 +204,16 @@ export async function getChildById(id: string, user?: SessionUser) {
     const child = await prisma.child.findUnique({
       where: { id },
     });
-    if (!child || (user?.role !== 'health_professional' && child.createdById !== user?.id)) return null;
+
+    if (!child || !user) return null;
+
+    const allowed =
+      (user.role === 'caregiver' && (child.createdById === user.id || child.caregiverId === user.id)) ||
+      (user.role === 'health_professional' && Boolean(user.primaryFacilityId) && child.facilityId === user.primaryFacilityId) ||
+      (user.role === 'facility_admin' && Boolean(user.primaryFacilityId) && child.facilityId === user.primaryFacilityId) ||
+      (['organization_admin', 'ngo_officer'].includes(user.role) && Boolean(user.organizationId) && child.organizationId === user.organizationId);
+
+    if (!allowed) return null;
     return child;
   } catch (error) {
     console.error('Error fetching child:', error);

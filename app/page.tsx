@@ -37,6 +37,17 @@ const platformFeatures = [
   { title: 'Global Health Impact', description: 'View privacy-preserving aggregate geography and epidemiology data.' },
 ];
 
+const userRoles = [
+  { title: 'Super Admin', description: 'Global control', initials: 'SA', accent: 'bg-slate-950 text-white' },
+  { title: 'Organization Admin', description: 'Organization management', initials: 'OA', accent: 'bg-indigo-100 text-indigo-800' },
+  { title: 'Facility Admin', description: 'Facility operations', initials: 'FA', accent: 'bg-blue-100 text-blue-800' },
+  { title: 'Health Professional', description: 'Clinical workspace', initials: 'HP', accent: 'bg-teal-100 text-teal-800' },
+  { title: 'Caregiver', description: 'My children', initials: 'CG', accent: 'bg-amber-100 text-amber-800' },
+  { title: 'NGO Officer', description: 'Community programs', initials: 'NO', accent: 'bg-emerald-100 text-emerald-800' },
+  { title: 'Researcher', description: 'Research analytics', initials: 'RS', accent: 'bg-violet-100 text-violet-800' },
+  { title: 'Platform Auditor', description: 'Security oversight', initials: 'PA', accent: 'bg-rose-100 text-rose-800' },
+];
+
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -106,6 +117,35 @@ export default function HomePage() {
                 <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold">Screen early</span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-20">
+          <div className="max-w-3xl">
+            <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-700">Role-based experiences</p>
+            <h2 className="mt-4 text-4xl font-black tracking-tight text-slate-950 md:text-5xl">
+              One platform. Eight experiences.
+            </h2>
+            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
+              Each account receives a personalized dashboard, navigation menu, data access and permitted actions.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {userRoles.map((role) => (
+              <article
+                key={role.title}
+                className="group rounded-[1.5rem] border border-slate-200 bg-slate-50/70 p-5 transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:bg-white hover:shadow-lg"
+              >
+                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-black ${role.accent}`}>
+                  {role.initials}
+                </div>
+                <h3 className="mt-5 text-lg font-black text-slate-950">{role.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{role.description}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

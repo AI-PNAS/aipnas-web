@@ -16,6 +16,55 @@ export default function ContactPage() {
       <section className="mx-auto max-w-4xl px-6 py-16 md:px-10">
         <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-700">Contact</p>
         <h1 className="mt-4 text-4xl font-black md:text-6xl">Start a conversation with AI-PNAS.</h1>
+
+        <section className="mt-10 rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+          <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-700">Official support</p>
+          <h2 className="mt-3 text-2xl font-black text-slate-950 md:text-3xl">AI-PNAS Support &amp; Contact</h2>
+          <p className="mt-4 max-w-2xl leading-7 text-slate-600">
+            For technical assistance, account support, organization registration, research access, or general inquiries, please contact the AI-PNAS support team.
+          </p>
+
+          <div className="mt-7 grid gap-5 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <h3 className="font-black text-slate-950">Email support</h3>
+              <div className="mt-3 flex flex-col gap-2">
+                <a href="mailto:kassanewbelay@gmail.com" className="break-all font-bold text-blue-700 hover:text-blue-900">
+                  kassanewbelay@gmail.com
+                </a>
+                <a href="mailto:addisulal@gmail.com" className="break-all font-bold text-blue-700 hover:text-blue-900">
+                  addisulal@gmail.com
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <h3 className="font-black text-slate-950">Phone &amp; WhatsApp support</h3>
+              <div className="mt-3 flex flex-col gap-3">
+                <a
+                  href="https://wa.me/251980353791"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-emerald-700 hover:text-emerald-900"
+                >
+                  +251 980 353 791
+                </a>
+                <a
+                  href="https://wa.me/251980354112"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-emerald-700 hover:text-emerald-900"
+                >
+                  +251 980 354 112
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-7 text-center text-lg font-black text-slate-950 md:text-xl">
+            AI-PNAS – Detect Early. Save Lives.
+          </p>
+        </section>
+
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-6">
             <h2 className="font-bold">Organizations</h2>

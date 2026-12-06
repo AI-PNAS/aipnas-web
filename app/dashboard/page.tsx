@@ -9,8 +9,9 @@ import Header from '@/app/components/Header';
 interface SessionUser {
   id: string;
   fullName: string;
-  email: string;
-  role: 'family' | 'health_professional';
+  username?: string;
+  email?: string | null;
+  role: 'caregiver' | 'health_professional' | 'facility_admin' | 'organization_admin' | 'super_admin' | 'ngo_officer' | 'researcher' | 'platform_auditor';
 }
 
 interface ChildRecord {
@@ -182,7 +183,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <p className="font-semibold">{user.fullName}</p>
-                <p className="text-sm text-slate-500">{user.email}</p>
+                <p className="text-sm text-slate-500">{user.username || user.email}</p>
               </div>
               <button type="button" onClick={handleSignOut} className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
                 Sign out

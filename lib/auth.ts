@@ -1,6 +1,7 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 
 const KEY_LENGTH = 64;
+const USERNAME_SUFFIX_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
@@ -22,4 +23,24 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   }
 
   return timingSafeEqual(computedHash, providedHash);
+}
+
+export function generateUsername(name: string): string {
+  const prefix = name
+    .trim()
+    .split(/\s+/)[0]
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 20)
+    .toLowerCase() || 'user';
+  const suffix = Array.from({ length: 3 }, () =>
+    USERNAME_SUFFIX_ALPHABET[randomInt(USERNAME_SUFFIX_ALPHABET.length)],
+  ).join('');
+
+  return `${prefix}-${suffix}`;
+}
+
+export function generateTemporaryPassword(): string {
+  return randomBytes(18).toString('base64url');
 }

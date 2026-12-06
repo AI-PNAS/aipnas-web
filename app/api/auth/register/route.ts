@@ -3,15 +3,27 @@ import { cookies } from 'next/headers';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
-import { hashPassword } from '@/lib/auth';
-import { getSessionCookieName, isSessionConfigured, normalizeRole, signSessionPayload } from '@/lib/session';
+import { generateTemporaryPassword, generateUsername, hashPassword } from '@/lib/auth';
+import { isSessionConfigured } from '@/lib/session';
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(120, 'Full name is too long'),
-  email: z.string().trim().email('Valid email is required').max(254, 'Email is too long'),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password is too long'),
-  role: z.enum(['family', 'health_professional']).default('family'),
+  email: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().trim().email('Enter a valid email address.').max(254, 'Email is too long').optional(),
+  ),
 });
+
+function isUsernameCollision(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+    return false;
+  }
+
+  const target = error.meta?.target;
+  return Array.isArray(target)
+    ? target.includes('username')
+    : typeof target === 'string' && target.toLowerCase().includes('username');
+}
 
 export async function POST(request: NextRequest) {
   if (!isSessionConfigured()) {
@@ -33,65 +45,53 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = registerSchema.parse(body);
-    const normalizedEmail = payload.email.toLowerCase();
+    const normalizedEmail = payload.email?.toLowerCase() ?? null;
+    const temporaryPassword = generateTemporaryPassword();
+    let user: { id: string; fullName: string; username: string } | null = null;
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        user = await prisma.user.create({
+          data: {
+            fullName: payload.fullName,
+            username: generateUsername(payload.fullName),
+            email: normalizedEmail,
+            passwordHash: hashPassword(temporaryPassword),
+            passwordChangeRequired: true,
+            role: 'caregiver',
+          },
+          select: {
+            id: true,
+            fullName: true,
+            username: true,
+          },
+        });
+        break;
+      } catch (error) {
+        if (isUsernameCollision(error)) {
+          continue;
+        }
+        throw error;
+      }
+    }
 
-    if (existingUser) {
+    if (!user) {
       return NextResponse.json(
-        {
-          success: false,
-          message: 'An account with this email already exists.',
-        },
-        { status: 409 }
+        { success: false, code: 'USERNAME_GENERATION_FAILED', message: 'Could not generate a unique username. Please try again.' },
+        { status: 503 },
       );
     }
 
-    const user = await prisma.user.create({
-      data: {
-        fullName: payload.fullName,
-        email: normalizedEmail,
-        passwordHash: hashPassword(payload.password),
-        role: payload.role,
-      },
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-
-    const cookieStore = await cookies();
-    const sessionToken = signSessionPayload({
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: normalizeRole(user.role),
-    });
-
-    cookieStore.set({
-      name: getSessionCookieName(),
-      value: sessionToken,
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
     return NextResponse.json({
       success: true,
-      message: 'Account created successfully.',
+      message: 'Account created. Save your username and temporary password; you will be asked to replace the password at sign-in.',
       user: {
         id: user.id,
         fullName: user.fullName,
-        email: user.email,
-        role: normalizeRole(user.role),
+        username: user.username,
+        role: 'caregiver',
       },
+      temporaryPassword,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

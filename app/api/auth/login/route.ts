@@ -6,8 +6,12 @@ import { verifyPassword } from '@/lib/auth';
 import { getSessionCookieName, isSessionConfigured, normalizeRole, signSessionPayload } from '@/lib/session';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Valid email is required'),
+  username: z.string().trim().min(1).max(254).optional(),
+  email: z.string().trim().email().max(254).optional(),
   password: z.string().min(1, 'Password is required'),
+}).refine((payload) => payload.username || payload.email, {
+  path: ['username'],
+  message: 'Username or email is required.',
 });
 
 export async function POST(request: NextRequest) {
@@ -19,10 +23,12 @@ export async function POST(request: NextRequest) {
   }
   try {
     const payload = loginSchema.parse(await request.json());
-    const normalizedEmail = payload.email.toLowerCase();
+    const identifier = (payload.username || payload.email || '').toLowerCase();
 
-    const user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ username: identifier }, { email: identifier }],
+      },
     });
 
     if (!user || !verifyPassword(payload.password, user.passwordHash)) {
@@ -35,12 +41,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (user.passwordChangeRequired) {
+      return NextResponse.json({
+        success: true,
+        mustChangePassword: true,
+        username: user.username,
+      });
+    }
+
     const cookieStore = await cookies();
     const sessionToken = signSessionPayload({
       id: user.id,
       fullName: user.fullName,
-      email: user.email,
+      username: user.username,
+      email: user.email ?? undefined,
       role: normalizeRole(user.role),
+      organizationId: user.organizationId ?? undefined,
+      primaryFacilityId: user.primaryFacilityId ?? undefined,
     });
 
     cookieStore.set({
@@ -59,6 +76,7 @@ export async function POST(request: NextRequest) {
       user: {
         id: user.id,
         fullName: user.fullName,
+        username: user.username,
         email: user.email,
         role: normalizeRole(user.role),
       },

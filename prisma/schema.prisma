@@ -14,6 +14,9 @@ generator client {
 model Child {
   id                            String   @id @default(cuid())
   createdById                   String?
+  organizationId                String?
+  facilityId                    String?
+  caregiverId                   String?
   patientId                     String?  @unique
   name                          String
   dateOfBirth                   String?
@@ -104,11 +107,17 @@ model Child {
 
   createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   images    ChildImage[]
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  facility Facility? @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  caregiver User? @relation("CaregiverChildren", fields: [caregiverId], references: [id], onDelete: SetNull)
 
   @@index([nutritionStatus])
   @@index([riskLevel])
   @@index([createdAt])
   @@index([createdById])
+  @@index([organizationId])
+  @@index([facilityId])
+  @@index([caregiverId])
 }
 
 model AnalysisLog {
@@ -119,18 +128,31 @@ model AnalysisLog {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  fullName     String
-  email        String       @unique
-  passwordHash String
-  role         String       @default("family")
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  children     Child[]
-  childImages  ChildImage[]
+  id                    String       @id @default(cuid())
+  fullName              String
+  username              String       @unique
+  email                 String?      @unique
+  passwordHash          String
+  passwordChangeRequired Boolean     @default(false)
+  role                  String       @default("caregiver")
+  accountStatus         String       @default("active")
+  organizationId        String?
+  primaryFacilityId     String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  children              Child[]
+  childImages           ChildImage[]
+  organization          Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  primaryFacility       Facility? @relation("PrimaryFacilityUsers", fields: [primaryFacilityId], references: [id], onDelete: SetNull)
+  organizationMemberships OrganizationMembership[]
+  facilityAssignments FacilityAssignment[]
+  auditLogs             AuditLog[]
+  caregiverChildren     Child[] @relation("CaregiverChildren")
 
   @@index([email])
   @@index([role])
+  @@index([organizationId])
+  @@index([primaryFacilityId])
 }
 
 model ChildImage {
@@ -147,5 +169,136 @@ model ChildImage {
 
   @@index([childId])
   @@index([uploadedById])
+  @@index([createdAt])
+}
+
+model Organization {
+  id             String   @id @default(cuid())
+  publicId       String   @unique
+  name           String
+  organizationType String
+  country        String
+  countryCode    String?
+  registrationNumber String?
+  headquartersAddress String?
+  contactName    String?
+  contactEmail   String?
+  contactPhone   String?
+  reason         String?
+  verificationStatus String @default("pending")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users          User[]
+  facilities     Facility[]
+  children       Child[]
+  memberships    OrganizationMembership[]
+  registrationRequests OrganizationRegistration[]
+
+  @@index([verificationStatus])
+  @@index([country])
+}
+
+model OrganizationRegistration {
+  id             String   @id @default(cuid())
+  organizationId String?
+  organizationName String
+  organizationType String
+  country        String
+  registrationNumber String?
+  headquartersAddress String
+  contactName    String
+  contactEmail   String
+  contactPhone   String?
+  reason         String
+  status         String @default("pending")
+  reviewNotes    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Facility {
+  id             String   @id @default(cuid())
+  publicId       String   @unique
+  organizationId String
+  name           String
+  facilityType   String?
+  country        String?
+  region         String?
+  zone           String?
+  woreda         String?
+  kebele         String?
+  address        String?
+  active         Boolean @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  users          User[] @relation("PrimaryFacilityUsers")
+  children       Child[]
+  assignments    FacilityAssignment[]
+
+  @@index([organizationId])
+  @@index([active])
+}
+
+model OrganizationMembership {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  role           String
+  active         Boolean @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@index([role])
+}
+
+model FacilityAssignment {
+  id         String   @id @default(cuid())
+  userId     String
+  facilityId String
+  role       String
+  active     Boolean @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, facilityId])
+  @@index([facilityId])
+  @@index([role])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  action      String
+  targetType  String?
+  targetId    String?
+  organizationId String?
+  facilityId  String?
+  ipAddress   String?
+  userAgent   String?
+  details     String?
+  createdAt   DateTime @default(now())
+
+  actor       User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([action])
+  @@index([organizationId])
+  @@index([facilityId])
   @@index([createdAt])
 }
