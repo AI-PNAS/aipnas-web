@@ -73,31 +73,22 @@ export async function POST(request: NextRequest) {
   const email = payload.email?.toLowerCase() || null;
 
   try {
-    let country: string;
-    try {
-      const countryOptions = await getCountries();
-      const selectedCountry = countryOptions.find((option) =>
-        option.name.toLowerCase() === payload.country.toLowerCase()
-        || option.officialName.toLowerCase() === payload.country.toLowerCase(),
-      );
-      if (!selectedCountry) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: 'Please select a country from the provided list.',
-            errors: [{ field: 'country', message: 'Please select a country from the provided list.' }],
-          },
-          { status: 400 },
-        );
-      }
-      country = selectedCountry.name;
-    } catch {
-      console.error('Country data is unavailable for caregiver registration.');
+    const countryOptions = await getCountries();
+    const selectedCountry = countryOptions.find((option) =>
+      option.name.toLowerCase() === payload.country.toLowerCase()
+      || option.officialName.toLowerCase() === payload.country.toLowerCase(),
+    );
+    if (!selectedCountry) {
       return NextResponse.json(
-        { success: false, code: 'COUNTRY_LIST_UNAVAILABLE', message: 'The country list is temporarily unavailable. Please try again later.' },
-        { status: 503 },
+        {
+          success: false,
+          message: 'Please select a country from the provided list.',
+          errors: [{ field: 'country', message: 'Please select a country from the provided list.' }],
+        },
+        { status: 400 },
       );
     }
+    const country = selectedCountry.name;
 
     const [existingUser, existingUsernameApplication, existingEmailApplication] = await Promise.all([
       prisma.user.findFirst({

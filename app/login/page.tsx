@@ -84,6 +84,7 @@ function LoginForm() {
     fullName: '',
     username: '',
     password: '',
+    confirmPassword: '',
     email: '',
     country: '',
     preferredLanguage: '',
@@ -304,6 +305,10 @@ function LoginForm() {
 
     if (selectedExperience !== 'caregiver') {
       setError('Select the caregiver pathway to create a self-service account.');
+      return;
+    }
+    if (registerForm.password !== registerForm.confirmPassword) {
+      setError('Passwords do not match.');
       return;
     }
 

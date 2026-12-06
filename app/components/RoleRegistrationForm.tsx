@@ -17,6 +17,7 @@ export interface RegistrationFormValues {
   fullName: string;
   username: string;
   password: string;
+  confirmPassword: string;
   email: string;
   country: string;
   preferredLanguage: string;
@@ -221,6 +222,7 @@ export default function RoleRegistrationForm({
               title: 'Use only letters, numbers, periods, underscores, and hyphens.',
             })}
             {input('password', 'Password (12+ characters)', { required: true, minLength: 12, maxLength: 128, type: 'password', autoComplete: 'new-password' })}
+            {role === 'caregiver' && input('confirmPassword', 'Confirm password', { required: true, minLength: 12, maxLength: 128, type: 'password', autoComplete: 'new-password' })}
             {input('email', 'Email (optional)', { type: 'email', maxLength: 254, autoComplete: 'email' })}
             {input('phone', 'Phone (optional)', { type: 'tel', maxLength: 40, autoComplete: 'tel' })}
           </div>
