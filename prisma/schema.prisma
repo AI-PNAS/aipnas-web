@@ -138,6 +138,7 @@ model User {
   accountStatus         String       @default("active")
   country               String?
   preferredLanguage     String       @default("en")
+  phone                 String?
   organizationId        String?
   primaryFacilityId     String?
   createdAt             DateTime     @default(now())
@@ -204,15 +205,33 @@ model Organization {
 model OrganizationRegistration {
   id             String   @id @default(cuid())
   organizationId String?
-  organizationName String
-  organizationType String
-  country        String
+  requestedRole  String   @default("organization_admin")
+  applicantName  String?
+  requestedUsername String? @unique
+  applicantPasswordHash String?
+  applicantEmail String?
+  applicantPhone String?
+  organizationName String?
+  organizationType String?
+  country        String?
   registrationNumber String?
-  headquartersAddress String
-  contactName    String
-  contactEmail   String
+  headquartersAddress String?
+  contactName    String?
+  contactEmail   String?
   contactPhone   String?
-  reason         String
+  reason         String?
+  facilityName   String?
+  facilityType   String?
+  facilityId     String?
+  professionalCategory String?
+  professionalRegistration String?
+  institution    String?
+  researchPurpose String?
+  requestedDataAccess String?
+  communityName  String?
+  region         String?
+  zone           String?
+  woreda         String?
   status         String @default("pending")
   reviewNotes    String?
   createdAt      DateTime @default(now())

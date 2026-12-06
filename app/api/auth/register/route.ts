@@ -3,16 +3,21 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { generateTemporaryPassword, generateUsername, hashPassword } from '@/lib/auth';
-import { isSessionConfigured } from '@/lib/session';
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(120, 'Full name is too long'),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/).optional(),
+  password: z.string().min(12).max(128).optional(),
   country: z.string().trim().max(100).optional(),
   preferredLanguage: z.enum(['en', 'am']).default('en'),
+  phone: z.string().trim().max(40).optional(),
   email: z.preprocess(
     (value) => value === '' ? undefined : value,
     z.string().trim().email('Enter a valid email address.').max(254, 'Email is too long').optional(),
   ),
+}).refine((payload) => Boolean(payload.username) === Boolean(payload.password), {
+  path: ['password'],
+  message: 'Username and password must be provided together.',
 });
 
 function isUsernameCollision(error: unknown): boolean {
@@ -27,12 +32,6 @@ function isUsernameCollision(error: unknown): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isSessionConfigured()) {
-    return NextResponse.json(
-      { success: false, message: 'SESSION_SECRET is not configured in Vercel Production.', code: 'SESSION_NOT_CONFIGURED' },
-      { status: 503 },
-    );
-  }
   try {
     let body: unknown;
 
@@ -47,31 +46,57 @@ export async function POST(request: NextRequest) {
 
     const payload = registerSchema.parse(body);
     const normalizedEmail = payload.email?.toLowerCase() ?? null;
-    const temporaryPassword = generateTemporaryPassword();
+    const password = payload.password || generateTemporaryPassword();
+    const temporaryPassword = payload.password ? undefined : password;
     let user: { id: string; fullName: string; username: string } | null = null;
+
+    if (payload.username) {
+      const pendingApplication = await prisma.organizationRegistration.findUnique({
+        where: { requestedUsername: payload.username },
+        select: { id: true },
+      });
+      if (pendingApplication) {
+        return NextResponse.json(
+          { success: false, code: 'ACCOUNT_IDENTIFIER_IN_USE', message: 'That username is already in use.' },
+          { status: 409 },
+        );
+      }
+    }
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try {
-        user = await prisma.user.create({
-          data: {
-            fullName: payload.fullName,
-            username: generateUsername(payload.fullName, payload.country),
-            email: normalizedEmail,
-            passwordHash: hashPassword(temporaryPassword),
-            passwordChangeRequired: true,
-            role: 'caregiver',
-            country: payload.country || null,
-            preferredLanguage: payload.preferredLanguage,
-          },
-          select: {
-            id: true,
-            fullName: true,
-            username: true,
-          },
+        const username = payload.username || generateUsername(payload.fullName, payload.country);
+        user = await prisma.$transaction(async (transaction) => {
+          const createdUser = await transaction.user.create({
+            data: {
+              fullName: payload.fullName,
+              username,
+              email: normalizedEmail,
+              passwordHash: hashPassword(password),
+              passwordChangeRequired: !payload.password,
+              role: 'caregiver',
+              country: payload.country || null,
+              preferredLanguage: payload.preferredLanguage,
+              phone: payload.phone || null,
+            },
+            select: { id: true, fullName: true, username: true },
+          });
+          await transaction.auditLog.create({
+            data: {
+              actorId: createdUser.id,
+              action: 'caregiver_account_registered',
+              targetType: 'User',
+              targetId: createdUser.id,
+              ipAddress: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+              userAgent: request.headers.get('user-agent')?.slice(0, 500) || null,
+              details: 'Caregiver self-registration completed.',
+            },
+          });
+          return createdUser;
         });
         break;
       } catch (error) {
-        if (isUsernameCollision(error)) {
+        if (isUsernameCollision(error) && !payload.username) {
           continue;
         }
         throw error;
@@ -87,14 +112,16 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Account created. Save your username and temporary password; you will be asked to replace the password at sign-in.',
+      message: payload.password
+        ? 'Caregiver account created successfully.'
+        : 'Account created. Save the temporary password; you will be asked to replace it at sign-in.',
       user: {
         id: user.id,
         fullName: user.fullName,
         username: user.username,
         role: 'caregiver',
       },
-      temporaryPassword,
+      ...(temporaryPassword ? { temporaryPassword } : {}),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

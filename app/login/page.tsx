@@ -3,43 +3,226 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
+import RoleRegistrationForm, { type RegistrationFormValues, type RegistrationRole } from '@/app/components/RoleRegistrationForm';
 
-type AuthMode = 'login' | 'register';
+type Portal = 'caregiver' | 'staff';
+type LoginRole =
+  | 'health_professional'
+  | 'community_health_worker'
+  | 'facility_admin'
+  | 'organization_admin'
+  | 'ngo_officer'
+  | 'researcher';
+type AuthView = 'login' | 'register' | 'change-password';
+interface OrganizationOption {
+  publicId: string;
+  name: string;
+  facilities: Array<{ publicId: string; name: string; facilityType: string | null }>;
+}
+
+const staffRoles: Array<{ value: LoginRole; label: string }> = [
+  { value: 'health_professional', label: 'Health Professional' },
+  { value: 'community_health_worker', label: 'Community Health Worker' },
+  { value: 'facility_admin', label: 'Facility Administrator' },
+  { value: 'organization_admin', label: 'Organization Administrator' },
+  { value: 'ngo_officer', label: 'NGO Officer' },
+  { value: 'researcher', label: 'Researcher' },
+];
+
+const roleExperiences = [
+  { role: 'super_admin', initials: 'SA', title: 'Super Admin', description: 'Global control', access: 'Restricted provisioning' },
+  { role: 'organization_admin', initials: 'OA', title: 'Organization Admin', description: 'Organization management', access: 'Approval required' },
+  { role: 'facility_admin', initials: 'FA', title: 'Facility Admin', description: 'Facility operations', access: 'Organization approval' },
+  { role: 'health_professional', initials: 'HP', title: 'Health Professional', description: 'Clinical workspace', access: 'Facility approval' },
+  { role: 'caregiver', initials: 'CG', title: 'Caregiver', description: 'My children', access: 'Self sign-up' },
+  { role: 'ngo_officer', initials: 'NO', title: 'NGO Officer', description: 'Community programs', access: 'Organization approval' },
+  { role: 'researcher', initials: 'RS', title: 'Researcher', description: 'Research analytics', access: 'Access approval' },
+  { role: 'platform_auditor', initials: 'PA', title: 'Platform Auditor', description: 'Security oversight', access: 'Restricted provisioning' },
+  { role: 'community_health_worker', initials: 'CHW', title: 'Community Health Worker', description: 'Community screening', access: 'Facility approval' },
+] as const;
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<AuthMode>(() => searchParams.get('mode') === 'register' ? 'register' : 'login');
+  const [portal, setPortal] = useState<Portal>(
+    searchParams.get('portal') === 'staff' && searchParams.get('mode') !== 'register' ? 'staff' : 'caregiver',
+  );
+  const [view, setView] = useState<AuthView>(
+    searchParams.get('mode') === 'register' ? 'register' : 'login',
+  );
+  const [staffRole, setStaffRole] = useState<LoginRole>('health_professional');
+  const [selectedExperience, setSelectedExperience] = useState<RegistrationRole>('caregiver');
+  const [registrationStep, setRegistrationStep] = useState<'roles' | 'form' | 'submitted'>('roles');
+  const [registrationStatus, setRegistrationStatus] = useState<'active' | 'pending' | null>(null);
+  const [approvedOrganizations, setApprovedOrganizations] = useState<OrganizationOption[]>([]);
+  const [organizationOptionsLoaded, setOrganizationOptionsLoaded] = useState(false);
+  const [organizationOptionsError, setOrganizationOptionsError] = useState<string | null>(null);
+  const [darkMode, setDarkMode] = useState(false);
+  const [language, setLanguage] = useState<'en' | 'am'>('en');
+  const [portalsOpen, setPortalsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
   const [temporaryCredentials, setTemporaryCredentials] = useState<{ username: string; password: string } | null>(null);
   const [pendingUsername, setPendingUsername] = useState<string | null>(null);
   const [pendingCurrentPassword, setPendingCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
-
-  const [loginForm, setLoginForm] = useState({
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [registerForm, setRegisterForm] = useState<RegistrationFormValues>({
+    fullName: '',
     username: '',
     password: '',
-  });
-
-  const [registerForm, setRegisterForm] = useState({
-    fullName: '',
     email: '',
-    country: '',
+    country: 'Ethiopia',
     preferredLanguage: 'en',
+    phone: '',
+    role: 'caregiver' as RegistrationRole,
+    organizationName: '',
+    organizationType: '',
+    registrationNumber: '',
+    headquartersAddress: '',
+    contactEmail: '',
+    organizationPublicId: '',
+    facilityPublicId: '',
+    facilityName: '',
+    facilityType: '',
+    professionalCategory: '',
+    professionalRegistration: '',
+    institution: '',
+    researchPurpose: '',
+    requestedDataAccess: '',
+    communityName: '',
+    region: '',
+    zone: '',
+    woreda: '',
+    reason: '',
   });
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
+  useEffect(() => {
+    if (view !== 'register' || registrationStep !== 'form' || !['facility_admin', 'health_professional', 'community_health_worker'].includes(selectedExperience)) return;
+    let active = true;
+    void apiRequest<{ success: boolean; organizations?: OrganizationOption[] }>('/api/organizations/options')
+      .then((result) => {
+        if (!active) return;
+        if (!result.ok || !result.data?.success) throw new Error(result.message || 'Approved facilities are unavailable.');
+        setApprovedOrganizations(result.data.organizations || []);
+      })
+      .catch((error: unknown) => {
+        if (active) setOrganizationOptionsError(error instanceof Error ? error.message : 'Approved facilities are unavailable.');
+      })
+      .finally(() => {
+        if (active) setOrganizationOptionsLoaded(true);
+      });
+    return () => { active = false; };
+  }, [registrationStep, selectedExperience, view]);
 
+  const isAmharic = language === 'am';
+  const organizationOptionsLoading = registrationStep === 'form'
+    && ['facility_admin', 'health_professional', 'community_health_worker'].includes(selectedExperience)
+    && !organizationOptionsLoaded;
+  const text = isAmharic
+    ? {
+        home: 'መነሻ',
+        about: 'ስለ እኛ',
+        contact: 'ያግኙን',
+        portals: 'የመግቢያ በሮች',
+        caregiver: 'የቤተሰብ መግቢያ',
+        staff: 'የጤና ባለሙያዎችና ሰራተኞች',
+        signIn: 'ይግቡ',
+        createAccount: 'መለያ ይፍጠሩ',
+        username: 'የተጠቃሚ ስም',
+        password: 'የይለፍ ቃል',
+        caregiverDescription: 'የልጆችዎን የአመጋገብ መገለጫ፣ የምርመራ ታሪክ፣ የእድገት ሂደትና ክትትል ይመልከቱ።',
+        staffDescription: 'የተፈቀደልዎትን የጤና፣ የተቋም፣ የድርጅትና የፕሮግራም የስራ ቦታ ይጠቀሙ።',
+        rememberMe: 'አስታውሰኝ',
+        forgotPassword: 'የይለፍ ቃል ረሱ?',
+        signInCaregiver: 'ወደ ቤተሰብ ፖርታል ይግቡ',
+        signInStaff: 'ወደ ሰራተኞች ፖርታል ይግቡ',
+        newCaregiver: 'አዲስ ተጠቃሚ? መለያ ይፍጠሩ',
+        createCaregiver: 'የቤተሰብ መለያ ይፍጠሩ',
+      }
+    : {
+        home: 'Home',
+        about: 'About Us',
+        contact: 'Contact Us',
+        portals: 'Access Portals',
+        caregiver: 'Caregiver Access',
+        staff: 'Healthcare & Staff',
+        signIn: 'Sign In',
+        createAccount: 'Create Account',
+        username: 'Username',
+        password: 'Password',
+        caregiverDescription: 'Access your children’s nutrition profiles, screening history, growth progress, and follow-up information.',
+        staffDescription: 'Access your authorized clinical, facility, organization, and program workspace.',
+        rememberMe: 'Remember me',
+        forgotPassword: 'Forgot password?',
+        signInCaregiver: 'Sign In to Caregiver Portal',
+        signInStaff: 'Sign In to Staff Portal',
+        newCaregiver: 'New Caregiver? Create Account',
+        createCaregiver: 'Create Caregiver Account',
+      };
+
+  const switchPortal = (nextPortal: Portal) => {
+    setPortal(nextPortal);
+    setView('login');
+    setError(null);
+    setSuccess(null);
+    setOrganizationOptionsLoaded(false);
+    setOrganizationOptionsError(null);
+    setTemporaryCredentials(null);
+    setPendingUsername(null);
     const params = new URLSearchParams(searchParams.toString());
-    params.set('mode', nextMode);
+    params.set('portal', nextPortal);
+    params.delete('mode');
     router.replace(`/login?${params.toString()}`);
+  };
+
+  const startRegistration = () => {
+    setPortal('caregiver');
+    setView('register');
+    setSelectedExperience('caregiver');
+    setRegistrationStep('roles');
+    setRegistrationStatus(null);
+    setError(null);
+    setSuccess(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('portal', 'caregiver');
+    params.set('mode', 'register');
+    router.replace(`/login?${params.toString()}`);
+  };
+
+  const selectRegistrationRole = (role: RegistrationRole) => {
+    setSelectedExperience(role);
+    setRegistrationStep('form');
+    setRegistrationStatus(null);
+    setError(null);
+    setSuccess(null);
+    setOrganizationOptionsLoaded(false);
+    setOrganizationOptionsError(null);
+    setRegisterForm((current) => ({ ...current, role }));
+    if (role === 'caregiver') {
+      setPortal('caregiver');
+    } else {
+      setPortal('staff');
+      const loginRole = staffRoles.find((staffRoleOption) => staffRoleOption.value === role);
+      if (loginRole) setStaffRole(loginRole.value);
+    }
+  };
+
+  const updateRegistrationField = (field: keyof RegistrationFormValues, value: string) => {
+    setRegisterForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const returnToRoleSelection = () => {
+    setRegistrationStep('roles');
+    setRegistrationStatus(null);
+    setError(null);
+    setSuccess(null);
   };
 
   const handleLogin = async (event: React.FormEvent) => {
@@ -49,34 +232,35 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
+      const expectedRole = portal === 'caregiver' ? 'caregiver' : staffRole;
       const result = await apiRequest<{
         success: boolean;
         message?: string;
         mustChangePassword?: boolean;
         username?: string;
-      }>(
-        '/api/auth/login',
-        {
+      }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify(loginForm),
-        },
-      );
-      if (!result.ok) {
-        throw new Error(result.message);
-      }
+        body: JSON.stringify({
+          ...loginForm,
+          expectedRole,
+          rememberMe,
+        }),
+      });
 
+      if (!result.ok) throw new Error(result.message || 'Unable to sign in.');
       if (result.data?.mustChangePassword) {
         setPendingUsername(result.data.username || loginForm.username);
         setPendingCurrentPassword(loginForm.password);
+        setView('change-password');
         setSuccess('For your security, choose a new password before continuing.');
         return;
       }
 
       setTemporaryCredentials(null);
-      setSuccess('Signed in successfully. Redirecting...');
-      setTimeout(() => router.push('/dashboard'), 500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sign in');
+      setSuccess('Signed in successfully. Opening your authorized workspace...');
+      window.setTimeout(() => router.push('/dashboard'), 400);
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Unable to sign in. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -87,49 +271,97 @@ function LoginForm() {
     setError(null);
     setSuccess(null);
 
-    setIsLoading(true);
+    if (selectedExperience !== 'caregiver') {
+      setError('Select the caregiver pathway to create a self-service account.');
+      return;
+    }
 
+    setIsLoading(true);
     try {
       const result = await apiRequest<{
         success: boolean;
         message?: string;
-      temporaryPassword?: string;
-      user?: { username: string };
+        temporaryPassword?: string;
+        user?: { username: string };
         errors?: Array<{ message?: string }>;
       }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
           fullName: registerForm.fullName,
+          username: registerForm.username,
+          password: registerForm.password,
           email: registerForm.email,
+          phone: registerForm.phone,
           country: registerForm.country,
           preferredLanguage: registerForm.preferredLanguage,
         }),
       });
+
       if (!result.ok) {
-        const validationMessages = Array.isArray(result.data?.errors)
-          ? result.data.errors
-              .map((entry: { message?: unknown }) => entry.message)
-              .filter((message: unknown): message is string => typeof message === 'string')
-              .join(' ')
-          : '';
-
-        throw new Error(validationMessages || result.message || 'Failed to create account');
+        const validationMessages = result.data?.errors
+          ?.map((entry) => entry.message)
+          .filter((message): message is string => Boolean(message))
+          .join(' ');
+        throw new Error(validationMessages || result.message || 'Unable to create account.');
       }
 
-      if (!result.data?.user?.username || !result.data.temporaryPassword) {
-        throw new Error('The account was created, but the temporary credentials were not returned. Contact support before signing in.');
+      if (!result.data?.user?.username) {
+        throw new Error('The account was created, but the username was not returned. Contact support before signing in.');
       }
 
-      const credentials = {
-        username: result.data.user.username,
-        password: result.data.temporaryPassword,
-      };
-      setTemporaryCredentials(credentials);
-      setLoginForm(credentials);
-      setMode('login');
-      setSuccess('Account created. Save these credentials; you will replace the temporary password at first sign-in.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create account');
+      setTemporaryCredentials(null);
+      setRegisterForm((current) => ({ ...current, password: '' }));
+      setLoginForm({ username: result.data.user.username, password: '' });
+      setPortal('caregiver');
+      setRegistrationStep('submitted');
+      setSuccess(result.message || 'Caregiver account created. You can now sign in.');
+      setRegistrationStatus('active');
+    } catch (registerError) {
+      setError(registerError instanceof Error ? registerError.message : 'Unable to create account.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRoleApplication = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (selectedExperience === 'super_admin' || selectedExperience === 'platform_auditor' || selectedExperience === 'caregiver') {
+      setError('This role does not use public role-application registration.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await apiRequest<{
+        success: boolean;
+        message?: string;
+        registration?: { id: string; status: string };
+        errors?: Array<{ message?: string }>;
+      }>('/api/organizations/registrations', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...registerForm,
+          role: selectedExperience,
+        }),
+      });
+
+      if (!result.ok) {
+        const validationMessages = result.data?.errors
+          ?.map((entry) => entry.message)
+          .filter((message): message is string => Boolean(message))
+          .join(' ');
+        throw new Error(validationMessages || result.message || 'Unable to submit the role application.');
+      }
+
+      setRegistrationStatus('pending');
+      setRegistrationStep('submitted');
+      setRegisterForm((current) => ({ ...current, password: '' }));
+      setSuccess(result.message || 'Registration submitted and awaiting approval.');
+    } catch (applicationError) {
+      setError(applicationError instanceof Error ? applicationError.message : 'Unable to submit the role application.');
     } finally {
       setIsLoading(false);
     }
@@ -147,150 +379,292 @@ function LoginForm() {
 
     setIsLoading(true);
     try {
-      const result = await apiRequest<{ success: boolean; message?: string }>(
-        '/api/auth/change-password',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            username: pendingUsername,
-            currentPassword: pendingCurrentPassword,
-            newPassword,
-          }),
-        },
-      );
-
-      if (!result.ok) {
-        throw new Error(result.message);
-      }
-
+      const result = await apiRequest<{ success: boolean; message?: string }>('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: pendingUsername,
+          currentPassword: pendingCurrentPassword,
+          newPassword,
+          rememberMe,
+        }),
+      });
+      if (!result.ok) throw new Error(result.message || 'Unable to update password.');
       setTemporaryCredentials(null);
-      setSuccess('Password updated. Redirecting...');
-      setTimeout(() => router.push('/dashboard'), 500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update password');
+      setSuccess('Password updated. Opening your authorized workspace...');
+      window.setTimeout(() => router.push('/dashboard'), 400);
+    } catch (passwordError) {
+      setError(passwordError instanceof Error ? passwordError.message : 'Unable to update password.');
     } finally {
       setIsLoading(false);
     }
   };
 
+  const pageTheme = darkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#f3f8fb] text-slate-900';
+  const panelTheme = darkMode ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white';
+  const inputTheme = darkMode
+    ? 'border-slate-700 bg-slate-950 text-white placeholder:text-slate-500'
+    : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400';
+
   return (
-    <main className="min-h-screen bg-[#07111f] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.14),transparent_32%)]" />
-      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-6 py-8 md:px-10">
-        <div className="grid gap-8 rounded-[2rem] border border-white/10 bg-slate-950/70 p-6 shadow-2xl shadow-slate-950/40 backdrop-blur-xl md:grid-cols-[1fr_1fr] md:p-8">
-          <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <div className="mx-auto max-w-[460px]">
-              <Image src="/logo/ai-pnas-logo.png" alt="AI PNAS logo" width={1254} height={1254} className="h-auto w-full max-w-[440px]" priority />
-            </div>
-            <h1 className="mt-4 text-2xl font-semibold text-white">Welcome to AI-PNAS</h1>
-            <p className="mt-2 text-sm leading-7 text-slate-300">
-              Clean and secure access for parents, health professionals, and organizations.
-            </p>
-            <div className="mt-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/10 p-4 text-sm text-cyan-100">
-              New user? Create account. Existing user? Sign in.
-            </div>
-            <Link href="/" className="mt-4 inline-flex text-sm font-semibold text-cyan-300 hover:text-cyan-200">
-              Back to Home
-            </Link>
-          </section>
+    <main className={`min-h-screen transition-colors ${pageTheme}`}>
+      <header className={`sticky top-0 z-30 border-b shadow-sm ${darkMode ? 'border-slate-800 bg-slate-900/95' : 'border-slate-200 bg-white/95'} backdrop-blur`}>
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="AI-PNAS home">
+            <Image src="/logo/ai-pnas-logo.png" alt="" width={1254} height={1254} priority className="h-9 w-9 rounded-lg object-contain" />
+            <span className={`text-base font-black tracking-tight ${darkMode ? 'text-white' : 'text-slate-950'}`}>AI-PNAS</span>
+          </Link>
 
-          <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <div className="mb-5 inline-flex rounded-full border border-white/15 bg-white/5 p-1 text-sm">
-              <button type="button" onClick={() => switchMode('login')} className={`rounded-full px-4 py-2 font-semibold transition ${mode === 'login' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'}`}>
-                Sign In
+          <nav className="hidden items-center gap-6 text-sm font-semibold md:flex" aria-label="Main navigation">
+            <Link href="/" className="hover:text-teal-700">{text.home}</Link>
+            <Link href="/about" className="hover:text-teal-700">{text.about}</Link>
+            <Link href="/contact" className="hover:text-teal-700">{text.contact}</Link>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setPortalsOpen((open) => !open)}
+                aria-expanded={portalsOpen}
+                className="rounded-lg px-2 py-2 hover:bg-slate-100 hover:text-teal-800"
+              >
+                {text.portals} <span aria-hidden="true">⌄</span>
               </button>
-              <button type="button" onClick={() => switchMode('register')} className={`rounded-full px-4 py-2 font-semibold transition ${mode === 'register' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'}`}>
-                Create Account
-              </button>
+              {portalsOpen && (
+                <div className={`absolute right-0 top-11 w-56 rounded-xl border p-2 shadow-xl ${panelTheme}`}>
+                  <button type="button" onClick={() => { switchPortal('caregiver'); setPortalsOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-teal-50 hover:text-teal-900">{text.caregiver}</button>
+                  <button type="button" onClick={() => { switchPortal('staff'); setPortalsOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-teal-50 hover:text-teal-900">{text.staff}</button>
+                </div>
+              )}
+            </div>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setDarkMode((value) => !value)} className={`rounded-lg border px-2.5 py-2 text-xs font-semibold ${darkMode ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+              {darkMode ? '☀ Light' : '◐ Dark'}
+            </button>
+            <label className="sr-only" htmlFor="login-language">Language</label>
+            <select id="login-language" value={language} onChange={(event) => setLanguage(event.target.value as 'en' | 'am')} className={`max-w-24 rounded-lg border px-2 py-2 text-xs font-semibold ${inputTheme}`}>
+              <option value="en">English</option>
+              <option value="am">አማርኛ</option>
+            </select>
+          </div>
+          <nav className={`flex w-full items-center justify-center gap-5 border-t py-2 text-xs font-semibold md:hidden ${darkMode ? 'border-slate-800' : 'border-slate-100'}`} aria-label="Mobile navigation">
+            <Link href="/" className="hover:text-teal-700">{text.home}</Link>
+            <Link href="/about" className="hover:text-teal-700">{text.about}</Link>
+            <Link href="/contact" className="hover:text-teal-700">{text.contact}</Link>
+            <button type="button" onClick={() => setPortalsOpen((open) => !open)} aria-expanded={portalsOpen} className="hover:text-teal-700">{text.portals}</button>
+          </nav>
+          {portalsOpen && (
+            <div className={`absolute right-4 top-[4.25rem] z-40 w-56 rounded-xl border p-2 shadow-xl md:hidden ${panelTheme}`}>
+              <button type="button" onClick={() => { switchPortal('caregiver'); setPortalsOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-teal-50 hover:text-teal-900">{text.caregiver}</button>
+              <button type="button" onClick={() => { switchPortal('staff'); setPortalsOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-teal-50 hover:text-teal-900">{text.staff}</button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl flex-col items-center justify-center px-4 py-8 sm:px-6">
+        <section className="mb-5 text-center" aria-label="AI-PNAS">
+          <Image src="/logo/ai-pnas-logo.png" alt="AI-PNAS logo" width={1254} height={1254} priority className="mx-auto h-16 w-16 rounded-2xl object-contain shadow-sm" />
+          <h1 className={`mt-2 text-2xl font-black tracking-tight ${darkMode ? 'text-white' : 'text-slate-950'}`}>AI-PNAS</h1>
+          <p className={`mt-1 text-[10px] font-bold tracking-[0.16em] sm:text-xs ${darkMode ? 'text-teal-300' : 'text-teal-800'}`}>
+            CHILD NUTRITION SCREENING &amp; MONITORING PLATFORM
+          </p>
+        </section>
+
+        <section className={`w-full max-w-xl overflow-hidden rounded-2xl border shadow-xl shadow-slate-900/5 ${panelTheme}`}>
+          <div className={`grid grid-cols-2 border-b p-1.5 ${darkMode ? 'border-slate-800 bg-slate-950' : 'border-slate-100 bg-slate-50'}`} role="tablist" aria-label="Sign-in portal">
+            <button
+              type="button"
+              id="caregiver-tab"
+              role="tab"
+              aria-controls="login-panel"
+              aria-selected={portal === 'caregiver'}
+              onClick={() => switchPortal('caregiver')}
+              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold transition ${portal === 'caregiver' ? 'bg-white text-teal-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><circle cx="9" cy="8" r="3" /><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19M16 5.5a3 3 0 0 1 0 5.8M17 13.2a4.4 4.4 0 0 1 3.5 4.3V19" /></svg>{text.caregiver}
+            </button>
+            <button
+              type="button"
+              id="staff-tab"
+              role="tab"
+              aria-controls="login-panel"
+              aria-selected={portal === 'staff'}
+              onClick={() => switchPortal('staff')}
+              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold transition ${portal === 'staff' ? 'bg-white text-teal-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><path d="M8 3v5a4 4 0 0 0 8 0V3M8 5H5m11 0h3M12 12v2.5a4.5 4.5 0 0 0 9 0v-1" /><circle cx="21" cy="11" r="1.5" /><path d="M12 3v2" /></svg>{text.staff}
+            </button>
+          </div>
+
+          <div id="login-panel" role="tabpanel" aria-labelledby={portal === 'caregiver' ? 'caregiver-tab' : 'staff-tab'} className="p-5 sm:p-7">
+            <div className="mb-5">
+              <h2 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-slate-950'}`}>
+                {view === 'change-password'
+                  ? 'Set a new password'
+                  : view === 'register'
+                    ? registrationStep === 'roles'
+                      ? 'Choose your registration pathway'
+                      : roleExperiences.find((role) => role.role === selectedExperience)?.title + ' Registration'
+                    : portal === 'caregiver'
+                      ? text.caregiver
+                      : 'Healthcare & Staff'}
+              </h2>
+              <p className={`mt-1 text-sm leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                {view === 'change-password'
+                  ? 'Choose a new password to activate your account securely.'
+                  : view === 'register'
+                    ? registrationStep === 'roles'
+                      ? 'Choose the role that best matches your account request.'
+                      : registrationStep === 'submitted'
+                        ? 'Your registration request has been received.'
+                        : roleExperiences.find((role) => role.role === selectedExperience)?.description
+                    : portal === 'caregiver'
+                      ? text.caregiverDescription
+                      : text.staffDescription}
+              </p>
             </div>
 
-            {error && <p className="mb-4 rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">{error}</p>}
-            {success && <p className="mb-4 rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{success}</p>}
+            {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800" role="alert">{error}</p>}
+            {success && <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800" role="status">{success}</p>}
 
             {temporaryCredentials && (
-              <div className="mb-5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-sm text-amber-100" role="status">
-                <p className="font-semibold">Save your temporary sign-in details now</p>
-                <p className="mt-2">Username: <code className="select-all">{temporaryCredentials.username}</code></p>
+              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
+                <p className="font-bold">Save your temporary sign-in details</p>
+                <p className="mt-1">Username: <code className="select-all">{temporaryCredentials.username}</code></p>
                 <p className="mt-1">Temporary password: <code className="select-all">{temporaryCredentials.password}</code></p>
               </div>
             )}
 
-            {pendingUsername ? (
-              <form onSubmit={handlePasswordChange} className="space-y-4">
-                <p className="text-sm leading-6 text-slate-300">Create a new password to activate your account. Use at least 12 characters.</p>
-                <label className="block text-sm font-medium text-slate-200">
+            {view === 'register' && registrationStep === 'roles' && (
+              <section className="mb-5" aria-labelledby="role-experiences-title">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 id="role-experiences-title" className="text-sm font-bold">One platform. Nine account pathways.</h3>
+                    <p className={`mt-0.5 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>Select an account pathway. Access is assigned securely.</p>
+                  </div>
+                </div>
+                <div className="-mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-2" role="group" aria-label="Role-based experiences">
+                  {roleExperiences.map((role) => {
+                    return (
+                      <button
+                        key={role.role}
+                        type="button"
+                        onClick={() => selectRegistrationRole(role.role)}
+                        aria-label={`Register as ${role.title}`}
+                        className={`w-36 shrink-0 snap-start rounded-xl border p-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-500 ${
+                          darkMode ? 'border-slate-700 hover:border-teal-500' : 'border-slate-200 hover:border-teal-500'
+                        }`}
+                      >
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-[10px] font-black text-teal-800">{role.initials}</span>
+                        <span className="mt-2 block text-xs font-bold">{role.title}</span>
+                        <span className={`mt-0.5 block text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{role.description}</span>
+                        <span className={`mt-1.5 block text-[9px] font-bold uppercase tracking-wide ${role.role === 'caregiver' ? 'text-emerald-700' : 'text-amber-700'}`}>{role.access}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {view === 'change-password' ? (
+              <form onSubmit={handlePasswordChange} className="space-y-3.5">
+                <label className="block text-xs font-bold">
                   New password
-                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" />
+                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={`mt-1.5 min-h-11 w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 ${inputTheme}`} />
                 </label>
-                <label className="block text-sm font-medium text-slate-200">
+                <label className="block text-xs font-bold">
                   Confirm new password
-                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" />
+                  <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className={`mt-1.5 min-h-11 w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 ${inputTheme}`} />
                 </label>
-                <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">
-                  {isLoading ? 'Updating password...' : 'Set new password'}
+                <button type="submit" disabled={isLoading} className="flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-900 disabled:opacity-60">
+                  {isLoading ? 'Updating password…' : 'Set new password'}
                 </button>
               </form>
-            ) : mode === 'login' ? (
-              <form onSubmit={handleLogin} className="space-y-4">
-                <label className="block text-sm font-medium text-slate-200">
-                  Username or email
-                  <input type="text" required autoComplete="username" value={loginForm.username} onChange={(event) => setLoginForm((prev) => ({ ...prev, username: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Your AI-PNAS username" />
+            ) : view === 'register' ? (
+              registrationStep === 'submitted' ? (
+                <div className="space-y-4">
+                  <div className={`rounded-xl border p-4 text-sm leading-6 ${registrationStatus === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status">
+                    <p className="font-bold">{registrationStatus === 'active' ? 'Account active' : 'Application pending review'}</p>
+                    <p>{registrationStatus === 'active' ? 'Your caregiver account is ready. Sign in to continue.' : 'Your account remains inactive until an authorized reviewer approves this request.'}</p>
+                  </div>
+                  {registrationStatus === 'active' && (
+                    <button
+                      type="button"
+                      onClick={() => { setView('login'); setSuccess(null); }}
+                      className="w-full rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-900"
+                    >
+                      Continue to Sign In
+                    </button>
+                  )}
+                  <button type="button" onClick={returnToRoleSelection} className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50">
+                    Back to Role Selection
+                  </button>
+                </div>
+              ) : registrationStep === 'form' ? (
+                <RoleRegistrationForm
+                  role={selectedExperience}
+                  values={registerForm}
+                  organizations={approvedOrganizations}
+                  isLoading={isLoading}
+                  optionsLoading={organizationOptionsLoading}
+                  optionsError={organizationOptionsError}
+                  inputClassName={inputTheme}
+                  onChange={updateRegistrationField}
+                  onSubmit={selectedExperience === 'caregiver' ? handleRegister : handleRoleApplication}
+                  onBack={returnToRoleSelection}
+                />
+              ) : null
+            ) : (
+              <form onSubmit={handleLogin} className="space-y-3.5">
+                {portal === 'staff' && (
+                  <label className="block text-xs font-bold">
+                    Staff role
+                    <select value={staffRole} onChange={(event) => setStaffRole(event.target.value as LoginRole)} className={`mt-1.5 min-h-11 w-full rounded-lg border px-3 py-2.5 text-sm ${inputTheme}`}>
+                      {staffRoles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label className="block text-xs font-bold">
+                  {text.username}
+                  <input type="text" required maxLength={254} autoComplete="username" value={loginForm.username} onChange={(event) => setLoginForm((current) => ({ ...current, username: event.target.value }))} placeholder="Enter your AI-PNAS username" className={`mt-1.5 min-h-11 w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 ${inputTheme}`} />
                 </label>
-
-                <label className="block text-sm font-medium text-slate-200">
-                  Password
-                  <div className="mt-2 flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 focus-within:border-cyan-300 focus-within:ring-2 focus-within:ring-cyan-300/30">
-                    <input type={showPassword ? 'text' : 'password'} required value={loginForm.password} onChange={(event) => setLoginForm((prev) => ({ ...prev, password: event.target.value }))} className="w-full bg-transparent text-white outline-none placeholder:text-slate-400" placeholder="Enter your password" />
-                    <button type="button" onClick={() => setShowPassword((value) => !value)} className="text-xs font-semibold text-cyan-200 underline-offset-2 hover:underline">
+                <label className="block text-xs font-bold">
+                  {text.password}
+                  <span className={`mt-1.5 flex min-h-11 items-center rounded-lg border px-3 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-100 ${inputTheme}`}>
+                    <input type={showPassword ? 'text' : 'password'} required autoComplete="current-password" value={loginForm.password} onChange={(event) => setLoginForm((current) => ({ ...current, password: event.target.value }))} placeholder="Enter your password" className="w-full bg-transparent text-sm outline-none" />
+                    <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="ml-2 shrink-0 text-xs font-bold text-teal-800 hover:underline" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                       {showPassword ? 'Hide' : 'Show'}
                     </button>
-                  </div>
+                  </span>
                 </label>
-
-                <div className="flex items-center justify-between text-sm text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="rounded border-white/20 bg-white/5" />
-                    Remember me
+                    <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="h-4 w-4 accent-teal-700" />
+                    {text.rememberMe}
                   </label>
-                  <Link href="/contact" className="text-cyan-200 hover:text-cyan-100">Need help signing in?</Link>
+                  <Link href="/contact" className="font-semibold text-teal-800 hover:underline">{text.forgotPassword}</Link>
                 </div>
-
-                <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">
-                  {isLoading ? 'Signing in...' : 'Sign In'}
+                <button type="submit" disabled={isLoading} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60">
+                  {isLoading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />}
+                  {isLoading ? (isAmharic ? 'በመግባት ላይ…' : 'Signing in…') : portal === 'caregiver' ? text.signInCaregiver : text.signInStaff}
                 </button>
-              </form>
-            ) : (
-              <form onSubmit={handleRegister} className="space-y-4">
-                <label className="block text-sm font-medium text-slate-200">
-                  Full Name
-                  <input type="text" required value={registerForm.fullName} onChange={(event) => setRegisterForm((prev) => ({ ...prev, fullName: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Your full name" />
-                </label>
-
-                <label className="block text-sm font-medium text-slate-200">
-                  Email
-                  <input type="email" value={registerForm.email} onChange={(event) => setRegisterForm((prev) => ({ ...prev, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Optional" />
-                </label>
-
-                <label className="block text-sm font-medium text-slate-200">
-                  Country
-                  <input type="text" value={registerForm.country} onChange={(event) => setRegisterForm((prev) => ({ ...prev, country: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30" placeholder="Ethiopia" />
-                </label>
-
-                <label className="block text-sm font-medium text-slate-200">
-                  Preferred language
-                  <select value={registerForm.preferredLanguage} onChange={(event) => setRegisterForm((prev) => ({ ...prev, preferredLanguage: event.target.value }))} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-900 px-4 py-3 text-white outline-none">
-                    <option value="en">English</option>
-                    <option value="am">Amharic</option>
-                  </select>
-                </label>
-
-                <button type="submit" disabled={isLoading} className="w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-400">
-                  {isLoading ? 'Creating account...' : 'Create Account'}
-                </button>
+                {portal === 'caregiver' ? (
+                  <button type="button" onClick={startRegistration} className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50">
+                    {text.newCaregiver}
+                  </button>
+                ) : (
+                  <Link href="/organizations/register" className="block w-full py-1 text-center text-sm font-semibold text-teal-800 hover:underline">
+                    Request an Organization Account
+                  </Link>
+                )}
               </form>
             )}
-          </section>
-        </div>
+          </div>
+        </section>
+
+        <p className={`mt-4 max-w-xl text-center text-xs leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+          AI-PNAS supports screening and professional review. Clinical decisions require qualified health professionals.
+        </p>
       </div>
     </main>
   );
@@ -298,7 +672,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#07111f]" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#f3f8fb]" />}>
       <LoginForm />
     </Suspense>
   );

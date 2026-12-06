@@ -196,9 +196,17 @@ export default function ChildDetailsPage({ params }: ChildDetailsPageProps) {
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-teal-700">Permanent Child ID</p>
             <p className="mt-2 font-mono text-lg font-black text-slate-950">{child.patientId || child.id}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">
-            Demographic profile + screening history
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">
+              Demographic profile + screening history
+            </span>
+            <Link
+              href={`/ai-camera?childId=${encodeURIComponent(child.id)}`}
+              className="rounded-full bg-teal-800 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-900"
+            >
+              Open AI Camera
+            </Link>
+          </div>
         </div>
 
         <AnalysisResult result={currentAnalysis} />

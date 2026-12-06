@@ -143,11 +143,9 @@ export async function getAllChildren(user: SessionUser) {
 
     if (user.role === 'caregiver') {
       where = { OR: [{ createdById: user.id }, { caregiverId: user.id }] };
-    } else if (user.role === 'health_professional' && user.primaryFacilityId) {
+    } else if (['health_professional', 'community_health_worker', 'facility_admin'].includes(user.role) && user.primaryFacilityId) {
       where = { facilityId: user.primaryFacilityId };
-    } else if (['facility_admin'].includes(user.role) && user.primaryFacilityId) {
-      where = { facilityId: user.primaryFacilityId };
-    } else if (['organization_admin', 'ngo_officer'].includes(user.role) && user.organizationId) {
+    } else if (user.role === 'organization_admin' && user.organizationId) {
       where = { organizationId: user.organizationId };
     } else {
       // Platform and researcher roles do not receive identifiable child records unless an explicit scoped view is added.
@@ -173,11 +171,9 @@ export async function getChildrenByRiskLevel(riskLevel: string, user: SessionUse
 
     if (user.role === 'caregiver') {
       scopedWhere = { OR: [{ createdById: user.id }, { caregiverId: user.id }] };
-    } else if (user.role === 'health_professional' && user.primaryFacilityId) {
+    } else if (['health_professional', 'community_health_worker', 'facility_admin'].includes(user.role) && user.primaryFacilityId) {
       scopedWhere = { facilityId: user.primaryFacilityId };
-    } else if (user.role === 'facility_admin' && user.primaryFacilityId) {
-      scopedWhere = { facilityId: user.primaryFacilityId };
-    } else if (['organization_admin', 'ngo_officer'].includes(user.role) && user.organizationId) {
+    } else if (user.role === 'organization_admin' && user.organizationId) {
       scopedWhere = { organizationId: user.organizationId };
     } else {
       scopedWhere = { id: '__NO_RECORDS__' };
@@ -209,9 +205,8 @@ export async function getChildById(id: string, user?: SessionUser) {
 
     const allowed =
       (user.role === 'caregiver' && (child.createdById === user.id || child.caregiverId === user.id)) ||
-      (user.role === 'health_professional' && Boolean(user.primaryFacilityId) && child.facilityId === user.primaryFacilityId) ||
-      (user.role === 'facility_admin' && Boolean(user.primaryFacilityId) && child.facilityId === user.primaryFacilityId) ||
-      (['organization_admin', 'ngo_officer'].includes(user.role) && Boolean(user.organizationId) && child.organizationId === user.organizationId);
+      (['health_professional', 'community_health_worker', 'facility_admin'].includes(user.role) && Boolean(user.primaryFacilityId) && child.facilityId === user.primaryFacilityId) ||
+      (user.role === 'organization_admin' && Boolean(user.organizationId) && child.organizationId === user.organizationId);
 
     if (!allowed) return null;
     return child;

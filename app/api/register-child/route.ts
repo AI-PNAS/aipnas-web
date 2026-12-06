@@ -20,6 +20,9 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return NextResponse.json({ success: false, message: 'Sign in is required to register a child.' }, { status: 401 });
     }
+    if (!['caregiver', 'health_professional', 'community_health_worker'].includes(user.role)) {
+      return NextResponse.json({ success: false, message: 'Your role is not authorized to register a child.' }, { status: 403 });
+    }
     let data: unknown;
     try {
       data = await request.json();

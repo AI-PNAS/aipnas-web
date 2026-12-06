@@ -26,10 +26,6 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
     { href: '/', label: language === 'en' ? 'Home' : 'መነሻ' },
     { href: '/about', label: language === 'en' ? 'About' : 'ስለ እኛ' },
     { href: '/services', label: language === 'en' ? 'Services' : 'አገልግሎቶች' },
-    { href: '/register', label: language === 'en' ? 'Nutrition Screening' : 'የአመጋገብ ግምገማ' },
-    { href: '/ai-camera', label: language === 'en' ? 'AI Technology' : 'AI ቴክኖሎጂ' },
-    { href: '/global-impact', label: language === 'en' ? 'Global Impact' : 'ዓለምአቀፍ ተፅዕኖ' },
-    { href: '/contact', label: language === 'en' ? 'Contact' : 'አድራሻ' },
     { href: '/family-nutrition-guide', label: language === 'en' ? 'Family Nutrition Guide' : 'የቤተሰብ አመጋገብ መመሪያ' },
     { href: '/healthy-feeding-recipes', label: language === 'en' ? 'Healthy Feeding & Recipes' : 'ጤናማ መመገብና የምግብ አሰራር' },
     { href: '/child-growth-development', label: language === 'en' ? 'Child Growth & Development' : 'የልጅ እድገትና ዕድገት' },
@@ -44,8 +40,8 @@ export default function Header({ currentPage = 'home' }: HeaderProps) {
   const pageLinkStyles = (page: string) =>
     `border-b-2 pb-1 transition ${currentPage === page ? 'border-blue-700 text-slate-950' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-950'}`;
 
-  const primaryLinks = navLinks.slice(0, 7);
-  const moreLinks = navLinks.slice(7);
+  const primaryLinks = navLinks.slice(0, 4);
+  const moreLinks = navLinks.slice(4);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md">

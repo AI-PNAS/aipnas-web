@@ -10,6 +10,7 @@ const changePasswordSchema = z.object({
   username: z.string().trim().min(1).max(64),
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(12, 'Choose a password with at least 12 characters.').max(128),
+  rememberMe: z.boolean().default(false),
 });
 
 export async function POST(request: NextRequest) {
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7,
+      ...(payload.rememberMe ? { maxAge: 60 * 60 * 24 * 7 } : {}),
     });
 
     return NextResponse.json({

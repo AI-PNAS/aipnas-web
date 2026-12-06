@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Header from '@/app/components/Header';
 
 type CameraMode = 'full-body' | 'upper-body' | 'arm';
@@ -20,6 +21,7 @@ function isSecureContextAvailable() {
 }
 
 export default function AICameraPage() {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -41,6 +43,48 @@ export default function AICameraPage() {
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [accessState, setAccessState] = useState<'checking' | 'allowed' | 'denied'>('checking');
+
+  useEffect(() => {
+    let active = true;
+    const authorizeCamera = async () => {
+      try {
+        const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
+        const session = await sessionResponse.json();
+        if (!sessionResponse.ok || !session.user) {
+          router.replace('/login');
+          if (active) setAccessState('denied');
+          return;
+        }
+
+        const selectedChildId = new URLSearchParams(window.location.search).get('childId')?.trim();
+        if (!selectedChildId) {
+          router.replace('/dashboard');
+          if (active) setAccessState('denied');
+          return;
+        }
+
+        const childResponse = await fetch(`/api/child/${encodeURIComponent(selectedChildId)}`, { cache: 'no-store' });
+        const childResult = await childResponse.json();
+        if (!childResponse.ok || !childResult.success) {
+          router.replace('/dashboard');
+          if (active) setAccessState('denied');
+          return;
+        }
+
+        if (active) {
+          setChildId(selectedChildId);
+          setAccessState('allowed');
+        }
+      } catch {
+        router.replace('/login');
+        if (active) setAccessState('denied');
+      }
+    };
+
+    void authorizeCamera();
+    return () => { active = false; };
+  }, [router]);
 
   useEffect(() => {
     return () => {
@@ -287,7 +331,7 @@ export default function AICameraPage() {
   };
 
   const confirmAndSave = async () => {
-    if (!capturedImage || !childId.trim() || !consent) return;
+    if (accessState !== 'allowed' || !capturedImage || !childId.trim() || !consent) return;
     setSaving(true);
     setSavedMessage(null);
     try {
@@ -311,6 +355,14 @@ export default function AICameraPage() {
     }
   };
 
+  if (accessState !== 'allowed') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-center text-white">
+        <p role="status">{accessState === 'checking' ? 'Verifying your sign-in and selected child…' : 'Redirecting…'}</p>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <div className="bg-white text-slate-900">
@@ -323,6 +375,9 @@ export default function AICameraPage() {
             <p className="text-sm font-bold uppercase tracking-[0.28em] text-blue-300">Live computer vision</p>
             <h1 className="mt-2 text-4xl font-black tracking-tight md:text-5xl">AI-PNAS SMART VISION</h1>
             <p className="mt-3 text-slate-300">AI-powered visual assistance for child nutrition screening.</p>
+            <p className="mt-3 max-w-2xl rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
+              Prototype only: camera pose and image-quality checks do not measure weight, height, or MUAC and are not a clinical assessment. Use validated manual measurements and qualified clinical review.
+            </p>
           </div>
           {cameraState === 'live' && (
             <div className="flex items-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-200">
@@ -446,7 +501,7 @@ export default function AICameraPage() {
                 <p className={`mt-3 text-sm font-bold ${imageQuality === 'warning' ? 'text-amber-300' : 'text-emerald-300'}`}>{qualityMessage}</p>
                 <label className="mt-4 block text-sm font-bold">
                   Permanent AI-PNAS Child ID
-                  <input value={childId} onChange={(event) => setChildId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-white outline-none" placeholder="APN-CH-8K42M1A9" />
+                  <input value={childId} readOnly aria-readonly="true" className="mt-2 w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-white outline-none" />
                 </label>
                 <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-slate-300">
                   <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1" />

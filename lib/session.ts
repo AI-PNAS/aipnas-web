@@ -22,15 +22,21 @@ export interface SessionUser {
   primaryFacilityId?: string;
 }
 
-const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build';
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  (process.env.NODE_ENV === 'production' && !isNextBuild
-    ? 'aipnas-unconfigured-production-fallback-change-me'
-    : 'aipnas-dev-session-secret-change-me');
+const DEVELOPMENT_SESSION_SECRET = 'aipnas-dev-session-secret-change-me';
+
+function getSessionSecret(): string {
+  const configuredSecret = process.env.SESSION_SECRET;
+  if (configuredSecret && Buffer.byteLength(configuredSecret, 'utf8') >= 32) {
+    return configuredSecret;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    return DEVELOPMENT_SESSION_SECRET;
+  }
+  throw new Error('SESSION_SECRET must contain at least 32 bytes.');
+}
 
 export function isSessionConfigured(): boolean {
-  return Boolean(process.env.SESSION_SECRET);
+  return Boolean(process.env.SESSION_SECRET && Buffer.byteLength(process.env.SESSION_SECRET, 'utf8') >= 32);
 }
 const SESSION_NAME = 'aipnas_session';
 
@@ -40,7 +46,7 @@ export function getSessionCookieName(): string {
 
 export function signSessionPayload(payload: SessionUser): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const signature = createHmac('sha256', SESSION_SECRET)
+  const signature = createHmac('sha256', getSessionSecret())
     .update(encoded)
     .digest('base64url');
 
@@ -55,7 +61,7 @@ export function verifySessionPayload(token: string): SessionUser | null {
       return null;
     }
 
-    const expected = createHmac('sha256', SESSION_SECRET)
+    const expected = createHmac('sha256', getSessionSecret())
       .update(encoded)
       .digest('base64url');
 
